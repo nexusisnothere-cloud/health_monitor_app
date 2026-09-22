@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "heart-monitor-dart",
+          "appId": "1:565185762530:android:e7732a2a1204b3d389babb",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "heart-monitor-dart",
+          "configurations": {
+            "android": "1:565185762530:android:e7732a2a1204b3d389babb",
+            "ios": "1:565185762530:ios:2913551c7d9bcaa889babb",
+            "macos": "1:565185762530:ios:2913551c7d9bcaa889babb",
+            "web": "1:565185762530:web:72057531200cc61389babb",
+            "windows": "1:565185762530:web:2d068231468513e889babb"
+          }
+        }
+      }
+    }
+  },
+  "emulators": {
+    "dataconnect": {
+      "dataDir": "dataconnect/.dataconnect/pgliteData"
+    }
+  },
+  "dataconnect": {
+    "source": "dataconnect"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

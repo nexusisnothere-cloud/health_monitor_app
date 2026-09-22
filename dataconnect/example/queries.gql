@@ -1,0 +1,37 @@
+query GetMyHealthProfile @auth(level: USER) {
+  healthProfile(key: { id_expr: "auth.uid" }) {
+    id
+    name
+    lastName
+    maternalLastName
+    email
+    age
+    gender
+    condition
+    allergies
+    chronicDiseases
+    weightKg
+    heightCm
+    profilePhotoUrl
+    accelerometerAvailable
+    activityRecognitionGranted
+    dailyGoal
+    weeklyGoal
+    monthlyGoal
+    updatedAt
+  }
+}
+
+query ListMyHealthSamples @auth(level: USER) {
+  healthSamples(
+    where: { profile: { id: { eq_expr: "auth.uid" } } }
+    orderBy: { recordedAt: DESC }
+    limit: 30
+  ) {
+    recordedAt
+    steps
+    calories
+    waterLiters
+    distanceKm
+  }
+}

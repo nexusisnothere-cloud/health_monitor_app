@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "565185762530",
+    "project_id": "heart-monitor-dart",
+    "storage_bucket": "heart-monitor-dart.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:565185762530:android:e7732a2a1204b3d389babb",
+        "android_client_info": {
+          "package_name": "com.example.health_monitor_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "565185762530-np3n2ioe3f0l7m26p3dfdad8bkerlfvt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.health_monitor_app",
+            "certificate_hash": "9570c32ded8ec05d88a5f637c8dd5c53c7229acf"
+          }
+        },
+        {
+          "client_id": "565185762530-k56no39lh6lmppfca0nfbgh0644j5ect.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNUKQTXJC-PKTpVtdqOyBuf8iB6ECq9po"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "565185762530-k56no39lh6lmppfca0nfbgh0644j5ect.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "565185762530-93o04fb1d67dipvaddcnuilp3itmra4b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.healthMonitorApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

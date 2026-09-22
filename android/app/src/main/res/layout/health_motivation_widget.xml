@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/health_monitor_widget_background">
+    <TextView android:id="@+id/widget_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cada paso cuenta." android:textColor="@color/widget_on_surface" android:textSize="16sp" android:maxLines="3" />
+    <TextView android:id="@+id/widget_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Health Monitor" android:textColor="@color/widget_primary" android:textSize="12sp" />
+</LinearLayout>

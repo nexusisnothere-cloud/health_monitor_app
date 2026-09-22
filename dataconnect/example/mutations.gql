@@ -1,0 +1,57 @@
+mutation UpsertMyHealthProfile(
+  $name: String!
+  $lastName: String
+  $maternalLastName: String
+  $email: String
+  $age: Int
+  $gender: String
+  $condition: String
+  $allergies: String
+  $chronicDiseases: String
+  $weightKg: Float
+  $heightCm: Float
+  $profilePhotoUrl: String
+  $accelerometerAvailable: Boolean
+  $activityRecognitionGranted: Boolean
+  $dailyGoal: Int
+  $weeklyGoal: Int
+  $monthlyGoal: Int
+)
+@auth(level: USER) {
+  healthProfile_upsert(
+    data: {
+      id_expr: "auth.uid"
+      name: $name
+      lastName: $lastName
+      maternalLastName: $maternalLastName
+      email: $email
+      age: $age
+      gender: $gender
+      condition: $condition
+      allergies: $allergies
+      chronicDiseases: $chronicDiseases
+      weightKg: $weightKg
+      heightCm: $heightCm
+      profilePhotoUrl: $profilePhotoUrl
+      accelerometerAvailable: $accelerometerAvailable
+      activityRecognitionGranted: $activityRecognitionGranted
+      dailyGoal: $dailyGoal
+      weeklyGoal: $weeklyGoal
+      monthlyGoal: $monthlyGoal
+    }
+  )
+}
+
+mutation AddHealthSample($recordedAt: Timestamp!, $steps: Int!, $calories: Float!, $waterLiters: Float!, $distanceKm: Float!)
+@auth(level: USER) {
+  healthSample_upsert(
+    data: {
+      profileId_expr: "auth.uid"
+      recordedAt: $recordedAt
+      steps: $steps
+      calories: $calories
+      waterLiters: $waterLiters
+      distanceKm: $distanceKm
+    }
+  )
+}

@@ -1,0 +1,226 @@
+extend type Mutation {
+  """
+  ✨ Insert a single `HealthProfile` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  healthProfile_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: HealthProfile_Data!
+  ): HealthProfile_KeyOutput! @fdc_generated(from: "HealthProfile", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `HealthSample` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  healthSample_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: HealthSample_Data!
+  ): HealthSample_KeyOutput! @fdc_generated(from: "HealthSample", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert `HealthProfile` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  healthProfile_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [HealthProfile_Data!]!
+  ): [HealthProfile_KeyOutput!]! @fdc_generated(from: "HealthProfile", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `HealthSample` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  healthSample_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [HealthSample_Data!]!
+  ): [HealthSample_KeyOutput!]! @fdc_generated(from: "HealthSample", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert or update a single `HealthProfile` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `HealthProfile`.
+  """
+  healthProfile_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: HealthProfile_Data!
+  ): HealthProfile_KeyOutput! @fdc_generated(from: "HealthProfile", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `HealthSample` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `HealthSample`.
+  """
+  healthSample_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: HealthSample_Data!
+  ): HealthSample_KeyOutput! @fdc_generated(from: "HealthSample", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update `HealthProfile` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `HealthProfile`.
+  """
+  healthProfile_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [HealthProfile_Data!]!
+  ): [HealthProfile_KeyOutput!]! @fdc_generated(from: "HealthProfile", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `HealthSample` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `HealthSample`.
+  """
+  healthSample_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [HealthSample_Data!]!
+  ): [HealthSample_KeyOutput!]! @fdc_generated(from: "HealthSample", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Update a single `HealthProfile` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `HealthProfile` or `null` if not found.
+  """
+  healthProfile_update(
+    """
+    The unique ID of the object.
+    """
+    id: String
+
+    """
+    ✨ `_expr` server value variant of `id` (The unique ID of the object.)
+    """
+    id_expr: String_Expr
+
+    """
+    The key used to identify the object.
+    """
+    key: HealthProfile_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: HealthProfile_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: HealthProfile_Data!
+  ): HealthProfile_KeyOutput @fdc_generated(from: "HealthProfile", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `HealthSample` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `HealthSample` or `null` if not found.
+  """
+  healthSample_update(
+    """
+    The key used to identify the object.
+    """
+    key: HealthSample_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: HealthSample_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: HealthSample_Data!
+  ): HealthSample_KeyOutput @fdc_generated(from: "HealthSample", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update `HealthProfile` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  healthProfile_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: HealthProfile_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: HealthProfile_Data!
+  ): Int! @fdc_generated(from: "HealthProfile", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `HealthSample` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  healthSample_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: HealthSample_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: HealthSample_Data!
+  ): Int! @fdc_generated(from: "HealthSample", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Delete a single `HealthProfile` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  healthProfile_delete(
+    """
+    The unique ID of the object.
+    """
+    id: String
+
+    """
+    ✨ `_expr` server value variant of `id` (The unique ID of the object.)
+    """
+    id_expr: String_Expr
+
+    """
+    The key used to identify the object.
+    """
+    key: HealthProfile_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: HealthProfile_FirstRow
+  ): HealthProfile_KeyOutput @fdc_generated(from: "HealthProfile", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `HealthSample` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  healthSample_delete(
+    """
+    The key used to identify the object.
+    """
+    key: HealthSample_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: HealthSample_FirstRow
+  ): HealthSample_KeyOutput @fdc_generated(from: "HealthSample", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete `HealthProfile` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  healthProfile_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: HealthProfile_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `HealthSample` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  healthSample_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: HealthSample_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample", purpose: DELETE_MULTIPLE)
+}

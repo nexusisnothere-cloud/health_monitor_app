@@ -1,0 +1,32 @@
+# PostgreSQL schema for the health monitor.
+
+type HealthProfile @table {
+  id: String! @default(expr: "auth.uid")
+  name: String!
+  lastName: String
+  maternalLastName: String
+  email: String
+  age: Int
+  gender: String
+  condition: String
+  allergies: String
+  chronicDiseases: String
+  weightKg: Float
+  heightCm: Float
+  profilePhotoUrl: String
+  accelerometerAvailable: Boolean
+  activityRecognitionGranted: Boolean
+  dailyGoal: Int
+  weeklyGoal: Int
+  monthlyGoal: Int
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type HealthSample @table(key: ["profile", "recordedAt"]) {
+  profile: HealthProfile!
+  recordedAt: Timestamp!
+  steps: Int! @default(value: 0)
+  calories: Float! @default(value: 0)
+  waterLiters: Float! @default(value: 0)
+  distanceKm: Float! @default(value: 0)
+}

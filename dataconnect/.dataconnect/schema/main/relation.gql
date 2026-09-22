@@ -1,0 +1,563 @@
+extend type HealthProfile {
+  """
+  ✨ List `HealthSample` objects in a one-to-many relationship (where `HealthSample`.`profile` is this object).
+  """
+  healthSamples_on_profile(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: HealthSample_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [HealthSample_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: HealthSample_Having
+  ): [HealthSample!]! @fdc_generated(from: "HealthSample.profile", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "HealthProfile", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table.
+  """
+  _count: Int! @fdc_generated(from: "HealthProfile.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `accelerometerAvailable` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  accelerometerAvailable_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.accelerometerAvailable", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `activityRecognitionGranted` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  activityRecognitionGranted_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.activityRecognitionGranted", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `age` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  age_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.age", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `allergies` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  allergies_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.allergies", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `chronicDiseases` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  chronicDiseases_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.chronicDiseases", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `condition` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  condition_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.condition", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `dailyGoal` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  dailyGoal_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.dailyGoal", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `email` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  email_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.email", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `gender` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  gender_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.gender", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `heightCm` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  heightCm_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.heightCm", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `lastName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  lastName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.lastName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `maternalLastName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  maternalLastName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.maternalLastName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `monthlyGoal` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  monthlyGoal_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.monthlyGoal", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `name` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  name_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.name", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `profilePhotoUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  profilePhotoUrl_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.profilePhotoUrl", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  updatedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.updatedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `weeklyGoal` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  weeklyGoal_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.weeklyGoal", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthProfile` table where the `weightKg` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  weightKg_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthProfile.weightKg", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `age` field in the `HealthProfile` table.
+  """
+  age_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "HealthProfile.age", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `dailyGoal` field in the `HealthProfile` table.
+  """
+  dailyGoal_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "HealthProfile.dailyGoal", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `heightCm` field in the `HealthProfile` table.
+  """
+  heightCm_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.heightCm", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `monthlyGoal` field in the `HealthProfile` table.
+  """
+  monthlyGoal_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "HealthProfile.monthlyGoal", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `weeklyGoal` field in the `HealthProfile` table.
+  """
+  weeklyGoal_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "HealthProfile.weeklyGoal", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `weightKg` field in the `HealthProfile` table.
+  """
+  weightKg_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.weightKg", purpose: QUERY_SUM)
+  """
+  ✨ Average the `age` field in the `HealthProfile` table.
+  """
+  age_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.age", purpose: QUERY_AVG)
+  """
+  ✨ Average the `dailyGoal` field in the `HealthProfile` table.
+  """
+  dailyGoal_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.dailyGoal", purpose: QUERY_AVG)
+  """
+  ✨ Average the `heightCm` field in the `HealthProfile` table.
+  """
+  heightCm_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.heightCm", purpose: QUERY_AVG)
+  """
+  ✨ Average the `monthlyGoal` field in the `HealthProfile` table.
+  """
+  monthlyGoal_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.monthlyGoal", purpose: QUERY_AVG)
+  """
+  ✨ Average the `weeklyGoal` field in the `HealthProfile` table.
+  """
+  weeklyGoal_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.weeklyGoal", purpose: QUERY_AVG)
+  """
+  ✨ Average the `weightKg` field in the `HealthProfile` table.
+  """
+  weightKg_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthProfile.weightKg", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `age` field in the `HealthProfile` table.
+  """
+  age_min: Int @fdc_generated(from: "HealthProfile.age", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `dailyGoal` field in the `HealthProfile` table.
+  """
+  dailyGoal_min: Int @fdc_generated(from: "HealthProfile.dailyGoal", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `heightCm` field in the `HealthProfile` table.
+  """
+  heightCm_min: Float @fdc_generated(from: "HealthProfile.heightCm", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `monthlyGoal` field in the `HealthProfile` table.
+  """
+  monthlyGoal_min: Int @fdc_generated(from: "HealthProfile.monthlyGoal", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `updatedAt` field in the `HealthProfile` table.
+  """
+  updatedAt_min: Timestamp @fdc_generated(from: "HealthProfile.updatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `weeklyGoal` field in the `HealthProfile` table.
+  """
+  weeklyGoal_min: Int @fdc_generated(from: "HealthProfile.weeklyGoal", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `weightKg` field in the `HealthProfile` table.
+  """
+  weightKg_min: Float @fdc_generated(from: "HealthProfile.weightKg", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `age` field in the `HealthProfile` table.
+  """
+  age_max: Int @fdc_generated(from: "HealthProfile.age", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `dailyGoal` field in the `HealthProfile` table.
+  """
+  dailyGoal_max: Int @fdc_generated(from: "HealthProfile.dailyGoal", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `heightCm` field in the `HealthProfile` table.
+  """
+  heightCm_max: Float @fdc_generated(from: "HealthProfile.heightCm", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `monthlyGoal` field in the `HealthProfile` table.
+  """
+  monthlyGoal_max: Int @fdc_generated(from: "HealthProfile.monthlyGoal", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `updatedAt` field in the `HealthProfile` table.
+  """
+  updatedAt_max: Timestamp @fdc_generated(from: "HealthProfile.updatedAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `weeklyGoal` field in the `HealthProfile` table.
+  """
+  weeklyGoal_max: Int @fdc_generated(from: "HealthProfile.weeklyGoal", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `weightKg` field in the `HealthProfile` table.
+  """
+  weightKg_max: Float @fdc_generated(from: "HealthProfile.weightKg", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "HealthProfile.id", purpose: ENTITY_ID)
+}
+extend type HealthSample {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "HealthSample", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `HealthSample` table.
+  """
+  _count: Int! @fdc_generated(from: "HealthSample.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `calories` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  calories_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.calories", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `distanceKm` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  distanceKm_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.distanceKm", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `profileId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  profileId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.profileId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `recordedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  recordedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.recordedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `steps` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  steps_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.steps", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `HealthSample` table where the `waterLiters` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  waterLiters_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "HealthSample.waterLiters", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `calories` field in the `HealthSample` table.
+  """
+  calories_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.calories", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `distanceKm` field in the `HealthSample` table.
+  """
+  distanceKm_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.distanceKm", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `steps` field in the `HealthSample` table.
+  """
+  steps_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "HealthSample.steps", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `waterLiters` field in the `HealthSample` table.
+  """
+  waterLiters_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.waterLiters", purpose: QUERY_SUM)
+  """
+  ✨ Average the `calories` field in the `HealthSample` table.
+  """
+  calories_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.calories", purpose: QUERY_AVG)
+  """
+  ✨ Average the `distanceKm` field in the `HealthSample` table.
+  """
+  distanceKm_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.distanceKm", purpose: QUERY_AVG)
+  """
+  ✨ Average the `steps` field in the `HealthSample` table.
+  """
+  steps_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.steps", purpose: QUERY_AVG)
+  """
+  ✨ Average the `waterLiters` field in the `HealthSample` table.
+  """
+  waterLiters_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "HealthSample.waterLiters", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `calories` field in the `HealthSample` table.
+  """
+  calories_min: Float @fdc_generated(from: "HealthSample.calories", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `distanceKm` field in the `HealthSample` table.
+  """
+  distanceKm_min: Float @fdc_generated(from: "HealthSample.distanceKm", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `recordedAt` field in the `HealthSample` table.
+  """
+  recordedAt_min: Timestamp @fdc_generated(from: "HealthSample.recordedAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `steps` field in the `HealthSample` table.
+  """
+  steps_min: Int @fdc_generated(from: "HealthSample.steps", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `waterLiters` field in the `HealthSample` table.
+  """
+  waterLiters_min: Float @fdc_generated(from: "HealthSample.waterLiters", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `calories` field in the `HealthSample` table.
+  """
+  calories_max: Float @fdc_generated(from: "HealthSample.calories", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `distanceKm` field in the `HealthSample` table.
+  """
+  distanceKm_max: Float @fdc_generated(from: "HealthSample.distanceKm", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `recordedAt` field in the `HealthSample` table.
+  """
+  recordedAt_max: Timestamp @fdc_generated(from: "HealthSample.recordedAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `steps` field in the `HealthSample` table.
+  """
+  steps_max: Int @fdc_generated(from: "HealthSample.steps", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `waterLiters` field in the `HealthSample` table.
+  """
+  waterLiters_max: Float @fdc_generated(from: "HealthSample.waterLiters", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "HealthSample.profileId,recordedAt", purpose: ENTITY_ID)
+}

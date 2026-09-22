@@ -1,0 +1,40 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.email ==
+          'vcponcezapata@gmail.com';
+    }
+
+    // Foto fija de perfil. Limita el tipo y tamano para no convertir
+    // Storage en un almacen de archivos libre.
+    match /users/{userId}/profile/{fileName} {
+      allow read: if signedIn() &&
+          (request.auth.uid == userId || isAdmin());
+      allow create, update: if signedIn() &&
+          request.auth.uid == userId &&
+          request.resource.size < 5 * 1024 * 1024 &&
+          request.resource.contentType.matches('image/.*');
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Multimedia del usuario (audio, video, imagenes extras).
+    // Esta regla permite que la app suba otros medios mas alla de la
+    // foto de perfil, manteniendo cada usuario separado.
+    match /users/{userId}/media/{allPaths=**} {
+      allow read: if signedIn() &&
+          (request.auth.uid == userId || isAdmin());
+      allow create, update: if signedIn() &&
+          request.auth.uid == userId &&
+          request.resource.size < 50 * 1024 * 1024 &&
+          request.resource.contentType.matches(
+            'image/.*|video/.*|audio/.*|application/.*',
+          );
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+  }
+}

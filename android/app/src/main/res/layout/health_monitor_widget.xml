@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/health_monitor_widget_background">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Health Monitor"
+        android:textColor="@color/widget_on_surface"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="0 pasos"
+        android:textColor="@color/widget_on_surface"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_distance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="0.0 km"
+        android:textColor="@color/widget_primary"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_calories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="0 kcal"
+        android:textColor="@color/widget_on_surface"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_water"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="0.0 L agua"
+        android:textColor="@color/widget_primary"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_motivation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="Cada paso cuenta."
+        android:textColor="@color/widget_on_surface"
+        android:textSize="12sp" />
+</LinearLayout>

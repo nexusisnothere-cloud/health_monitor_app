@@ -1,0 +1,6 @@
+extend type HealthSample {
+  """
+  ✨ Implicit foreign key field based on `HealthSample`.`profile`. It must match the value of `HealthProfile`.`id`. See `@ref` for how to customize it.
+  """
+  profileId: String! @fdc_generated(from: "HealthSample.profile", purpose: IMPLICIT_REF_FIELD)
+}

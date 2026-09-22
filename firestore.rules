@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == 'vcponcezapata@gmail.com';
+    }
+
+    match /users/{userId} {
+      // El administrador puede leer cualquier perfil; cada usuario solo el suyo.
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      
+      // Solo el usuario puede actualizar su propio perfil (o el admin).
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+
+      match /healthSamples/{sampleId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      }
+
+      match /sleepLogs/{logId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      }
+
+      // Registros del ciclo: pertenecen exclusivamente a su usuaria.
+      match /cycleLogs/{logId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      }
+    }
+  }
+}
