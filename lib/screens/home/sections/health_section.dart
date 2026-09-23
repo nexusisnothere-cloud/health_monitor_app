@@ -7,6 +7,7 @@ import '../../../exercise_routine_service.dart';
 import '../../../menstrual_cycle_service.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/cycle_repository.dart';
+import '../../../services/metrics_service.dart';
 import '../../../widgets/expressive_field.dart';
 
 /// Sección de salud: rutinas según edad, padecimiento, estatura y género.
@@ -85,6 +86,8 @@ class _HealthSectionState extends State<HealthSection> {
           _SeniorCard(analysis: _analysis, loading: _loadingAnalysis),
           const SizedBox(height: 20),
         ],
+        const _HydrationCard(),
+        const SizedBox(height: 20),
         RevealIn(
           index: 2,
           child: SectionHeader(
@@ -199,6 +202,185 @@ class _SeniorCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _HydrationCard extends StatefulWidget {
+  const _HydrationCard();
+
+  @override
+  State<_HydrationCard> createState() => _HydrationCardState();
+}
+
+class _HydrationCardState extends State<_HydrationCard> {
+  final _custom = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MetricsService.instance.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    MetricsService.instance.removeListener(_onChanged);
+    _custom.dispose();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _add(double liters) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await MetricsService.instance.addWater(liters);
+    if (!mounted) return;
+    setState(() => _busy = false);
+  }
+
+  /// Suma una cantidad escrita por la persona usuaria, aceptando ml o litros.
+  ///
+  /// Si el número es 1000 o más se interpreta como mililitros; si es menor se
+  /// toma como litros (así "250" son 250 ml y "1.5" son 1.5 L).
+  Future<void> _addCustom() async {
+    final raw = _custom.text.trim().replaceAll(',', '.');
+    final parsed = double.tryParse(raw);
+    if (parsed == null || parsed <= 0) {
+      _notify('Escribe una cantidad válida, por ejemplo 250 ml o 1.5 L.');
+      return;
+    }
+    final liters = parsed >= 1000 ? parsed / 1000 : parsed;
+    _custom.clear();
+    await _add(liters);
+    _notify('Sumaste ${_format(liters)} de agua.');
+  }
+
+  void _notify(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _format(double liters) {
+    final ml = (liters * 1000).round();
+    return ml >= 1000
+        ? '${liters.toStringAsFixed(2)} L'
+        : '$ml ml';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = MetricsService.instance;
+    final profile = metrics.profile;
+    final goal = profile.waterGoalLiters <= 0 ? 2.0 : profile.waterGoalLiters;
+    final drank = metrics.today.waterLiters;
+    final ratio = (drank / goal).clamp(0.0, 1.0);
+    final theme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'Hidratación',
+          subtitle: 'Suma el agua que tomas durante el día',
+          icon: Icons.water_drop_rounded,
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: AppThemeRadius.medium,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Llevas hoy', style: theme.titleMedium),
+                  ),
+                  Text(
+                    '${_format(drank)} / ${goal.toStringAsFixed(1)} L',
+                    style: theme.labelLarge,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: ratio),
+                duration: Motion.extraLong,
+                curve: Motion.emphasizedDecelerate,
+                builder: (context, animated, _) => ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: animated,
+                    minHeight: 10,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Colors.lightBlue,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                ratio >= 1
+                    ? '¡Meta de hidratación cumplida!'
+                    : 'Te faltan ${_format(goal - drank)} para tu meta.',
+                style: theme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _add(0.25),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('250 ml'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _add(0.5),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('500 ml'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _add(1),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('1 L'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ExpressiveField(
+                controller: _custom,
+                label: 'Otra cantidad',
+                hint: 'Ej. 250 (ml) o 1.5 (L)',
+                icon: Icons.local_drink_rounded,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _busy ? null : _addCustom,
+                      child: const Text('Sumar'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

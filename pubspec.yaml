@@ -1,7 +1,7 @@
 name: health_monitor_app
 description: "Monitor de salud con Material 3 Expressive para Android 16 (API 36)."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+6
 
 environment:
   sdk: ^3.13.3

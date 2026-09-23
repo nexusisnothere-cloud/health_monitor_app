@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/motion.dart';
+import '../../core/units.dart';
 import '../../firebase_service.dart';
 import '../../models/user_profile.dart';
 import '../../services/firebase_profile_service.dart';
@@ -136,8 +137,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         apellidoPaterno: _paternalController.text.trim(),
         apellidoMaterno: _maternalController.text.trim(),
         edad: int.parse(_ageController.text.trim()),
-        peso: double.parse(_weightController.text.trim()),
-        estatura: double.parse(_heightController.text.trim()),
+        peso: parseWeightKg(_weightController.text.trim()) ??
+            double.parse(_weightController.text.trim()),
+        estatura: parseHeightCm(_heightController.text.trim()) ??
+            double.parse(_heightController.text.trim()),
         alergias: '',
         enfermedadesCronicas: _condition == 'Otra'
             ? _conditionController.text.trim()
@@ -161,6 +164,94 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = 'No se pudo guardar el registro. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  /// Registro rápido con Google.
+  ///
+  /// La cuenta de Google aporta el correo y la identidad, pero no los datos
+  /// corporales: edad, peso y estatura siguen siendo necesarios para calcular
+  /// calorías, distancia e IMC, así que se validan antes de abrir Google.
+  Future<void> _registerWithGoogle() async {
+    final missing = <String>[];
+    if (_nameController.text.trim().isEmpty) missing.add('nombre');
+    if (int.tryParse(_ageController.text.trim()) == null) missing.add('edad');
+    if (parseWeightKg(_weightController.text.trim()) == null) {
+      missing.add('peso');
+    }
+    if (parseHeightCm(_heightController.text.trim()) == null) {
+      missing.add('estatura');
+    }
+    if (missing.isNotEmpty) {
+      setState(() {
+        _error =
+            'Completa antes: ${missing.join(', ')}. Google aporta tu correo, '
+            'pero los datos de salud son necesarios para calcular tus métricas.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+
+    try {
+      final credential = await FirebaseService.signInWithGoogle();
+      final user = credential?.user;
+      if (user == null) {
+        // La persona canceló la ventana de Google: no es un error.
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+
+      final permissions =
+          await SystemPermissionService.requestSensorPermissions();
+      final pedometerGranted =
+          permissions.values.isEmpty || permissions.values.every((ok) => ok);
+      final accelGranted =
+          await SystemPermissionService.isAccelerometerAvailable();
+
+      final profile = UserProfile(
+        uid: user.uid,
+        nombre: _nameController.text.trim(),
+        apellidoPaterno: _paternalController.text.trim(),
+        apellidoMaterno: _maternalController.text.trim(),
+        edad: int.parse(_ageController.text.trim()),
+        peso: parseWeightKg(_weightController.text.trim())!,
+        estatura: parseHeightCm(_heightController.text.trim())!,
+        alergias: '',
+        enfermedadesCronicas: _condition == 'Otra'
+            ? _conditionController.text.trim()
+            : _condition,
+        accelPermission: accelGranted,
+        pedometerPermission: pedometerGranted,
+        condicionCronica: _condition == 'Otra'
+            ? _conditionController.text.trim()
+            : _condition,
+        email: user.email ?? _emailController.text.trim(),
+        genero: _gender,
+        fotoPerfilUrl: _photo?.path ?? '',
+      );
+
+      final saved = await FirebaseProfileService.instance.save(
+        profile,
+        photo: _photo,
+      );
+      if (!mounted) return;
+      widget.onRegistered(saved);
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = _authMessage(error.code));
+    } catch (error) {
+      debugPrint('Registro con Google falló: $error');
+      if (!mounted) return;
+      setState(
+        () => _error =
+            'No se pudo registrar con Google. Revisa tu conexión e inténtalo de nuevo.',
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -257,6 +348,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ExpressiveField(
                   controller: _nameController,
                   label: 'Nombre',
+                  hint: 'Ej. Ana',
                   icon: Icons.person_rounded,
                   validator: _required,
                 ),
@@ -264,6 +356,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ExpressiveField(
                   controller: _paternalController,
                   label: 'Apellido paterno',
+                  hint: 'Ej. Pérez',
                   icon: Icons.badge_rounded,
                   validator: _required,
                 ),
@@ -271,6 +364,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ExpressiveField(
                   controller: _maternalController,
                   label: 'Apellido materno',
+                  hint: 'Ej. Gómez (opcional)',
                   icon: Icons.badge_outlined,
                 ),
                 const SizedBox(height: 16),
@@ -304,7 +398,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
                 ExpressiveField(
                   controller: _ageController,
-                  label: 'Edad',
+                  label: 'Edad (años)',
+                  hint: 'Ej. 32',
                   icon: Icons.cake_rounded,
                   keyboardType: TextInputType.number,
                   validator: (value) {
@@ -319,11 +414,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ExpressiveField(
                   controller: _weightController,
                   label: 'Peso (kg)',
+                  hint: 'Ej. 70 o 70.5',
                   icon: Icons.monitor_weight_rounded,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   validator: (value) {
-                    final n = double.tryParse(value?.trim() ?? '');
-                    if (n == null || n <= 0) return 'Escribe tu peso';
+                    if (parseWeightKg(value) == null) {
+                      return 'Escribe tu peso en kg: 70 o 70.5';
+                    }
                     return null;
                   },
                 ),
@@ -331,11 +430,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ExpressiveField(
                   controller: _heightController,
                   label: 'Estatura (cm)',
+                  hint: 'Ej. 170 o 1.70',
                   icon: Icons.height_rounded,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   validator: (value) {
-                    final n = double.tryParse(value?.trim() ?? '');
-                    if (n == null || n < 80) return 'Escribe tu estatura';
+                    final cm = parseHeightCm(value);
+                    if (cm == null) {
+                      return 'Escribe tu estatura: 170 o 1.70';
+                    }
                     return null;
                   },
                 ),
@@ -426,6 +530,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text('Registrarme y empezar en cero'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _isSaving ? null : _registerWithGoogle,
+                  icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
+                  label: const Text('Registrarme con Google'),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Text(
+                    'Con Google creamos tu cuenta usando tu correo; los datos '
+                    'del formulario se guardan en el mismo perfil.',
+                    textAlign: TextAlign.center,
+                    style: theme.bodySmall,
+                  ),
                 ),
               ],
             ),

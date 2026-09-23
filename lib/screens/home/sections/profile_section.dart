@@ -27,6 +27,14 @@ class _ProfileSectionState extends State<ProfileSection> {
   bool _savingPhoto = false;
   String? _photoError;
 
+  /// Se incrementa tras cada cambio de foto.
+  ///
+  /// La ruta en Storage siempre es la misma (`profile.jpg`), asi que Flutter
+  /// reutilizaba la imagen anterior desde su cache en memoria y parecia que el
+  /// cambio "no se aplicaba". Este contador se añade a la URL solo para
+  /// mostrarla, forzando una descarga nueva.
+  int _photoVersion = 0;
+
   Future<void> _changePhoto() async {
     // En dispositivos Android es comun que el servidor de seleccion de
     // imagenes devuelva rutas validas solo dentro de la session del selector
@@ -44,11 +52,19 @@ class _ProfileSectionState extends State<ProfileSection> {
     });
 
     try {
+      final previous = widget.profile.fotoPerfilUrl;
       final saved = await FirebaseProfileService.instance.save(
         widget.profile,
         photo: File(source.path),
       );
       await MetricsService.instance.load(saved);
+      if (!mounted) return;
+      setState(() {
+        // Fuerza a repintar el avatar con la foto nueva.
+        _photoVersion++;
+      });
+      _evictCachedImage(previous);
+      _evictCachedImage(saved.fotoPerfilUrl);
     } on FirebaseException catch (error) {
       setState(() => _photoError = _humanReadableFirebaseError(error));
     } catch (error) {
@@ -65,6 +81,12 @@ class _ProfileSectionState extends State<ProfileSection> {
         setState(() => _savingPhoto = false);
       }
     }
+  }
+
+  /// Descarta de la cache la version anterior de la imagen.
+  static void _evictCachedImage(String url) {
+    if (!url.startsWith('http')) return;
+    PaintingBinding.instance.imageCache.evict(NetworkImage(url));
   }
 
   /// Selector de multimedia que, por ahora, abre la galeria para foto,
@@ -127,7 +149,9 @@ class _ProfileSectionState extends State<ProfileSection> {
 
     ImageProvider? image;
     if (photo.startsWith('http')) {
-      image = NetworkImage(photo);
+      // El sufijo ?v= evita que Flutter reuse la foto anterior de su cache.
+      final separator = photo.contains('?') ? '&' : '?';
+      image = NetworkImage('$photo${separator}v=$_photoVersion');
     } else if (photo.isNotEmpty) {
       image = FileImage(File(photo));
     }

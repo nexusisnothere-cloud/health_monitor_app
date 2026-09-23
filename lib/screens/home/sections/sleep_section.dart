@@ -616,10 +616,45 @@ class _SleepLogSheetState extends State<_SleepLogSheet> {
     super.dispose();
   }
 
-  DateTime _combine(TimeOfDay time, {required bool previousDay}) {
+  /// Construye la noche con la fecha correcta para cada hora.
+  ///
+  /// La hora de despertar es la última vez que el reloj pasó por esa hora y la
+  /// de acostarse es la ocurrencia anterior a ese despertar. Antes se asignaba
+  /// siempre el día anterior a la hora de acostarse, así que un descanso de
+  /// 01:00 a 05:00 (4 h) se contaba como 28 h y la app pensaba que el usuario
+  /// había dormido un día completo.
+  ({DateTime bed, DateTime wake}) _night() {
     final now = DateTime.now();
-    final day = previousDay ? now.subtract(const Duration(days: 1)) : now;
-    return DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final today = DateTime(now.year, now.month, now.day);
+    final wake = today.add(
+      Duration(hours: _wake.hour, minutes: _wake.minute),
+    );
+    final bedSameDay = today.add(
+      Duration(hours: _bed.hour, minutes: _bed.minute),
+    );
+    // Si la hora de acostarse es más tarde que la de despertar (por ejemplo
+    // 23:00 → 07:00), la noche empezó el día anterior. Si es más temprana
+    // (por ejemplo 01:00 → 05:00) ambas horas son del mismo día.
+    final bed = bedSameDay.isAfter(wake)
+        ? bedSameDay.subtract(const Duration(days: 1))
+        : bedSameDay;
+    return (bed: bed, wake: wake);
+  }
+
+  /// Duración real de la noche que se va a guardar.
+  Duration get _duration => _night().wake.difference(_night().bed);
+
+  /// Mensaje de error si el rango de horas no es un descanso válido.
+  String? get _rangeError {
+    final minutes = _duration.inMinutes;
+    if (minutes <= 0) {
+      return 'La hora de despertar debe ser distinta a la de acostarte.';
+    }
+    if (minutes > 16 * 60) {
+      return 'Ese rango supera las 16 horas. Revisa las horas: si dormiste '
+          'de 01:00 a 05:00, deja las dos horas del mismo día.';
+    }
+    return null;
   }
 
   @override
@@ -681,10 +716,18 @@ class _SleepLogSheetState extends State<_SleepLogSheet> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () async {
+              final error = _rangeError;
+              if (error != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(error)),
+                );
+                return;
+              }
+              final night = _night();
               final log = SleepLog.fromHours(
                 date: DateTime.now(),
-                bedTime: _combine(_bed, previousDay: true),
-                wakeTime: _combine(_wake, previousDay: false),
+                bedTime: night.bed,
+                wakeTime: night.wake,
                 quality: _quality,
                 notes: _notes.text.trim(),
               );

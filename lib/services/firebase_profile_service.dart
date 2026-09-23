@@ -22,21 +22,106 @@ class FirebaseProfileService {
   static final FirebaseProfileService instance = FirebaseProfileService._();
 
   /// Guarda el perfil en las tres capas disponibles.
+  ///
+  /// La foto se resuelve en dos pasos para que **siempre** cambie:
+  ///  1. Se copia a una ruta propia de la app (visible al instante, sin red).
+  ///  2. Si Firebase esta listo, se sube a Storage y se sustituye la ruta
+  ///     local por la URL remota.
+  /// Si la subida falla, la app conserva la copia local y muestra la foto
+  /// nueva en lugar de fallar en silencio como antes.
   Future<UserProfile> save(UserProfile profile, {File? photo}) async {
     var result = profile;
+    String? cloudPhotoUrl;
 
-    if (photo != null && FirebaseService.isReady) {
-      final url = await _uploadProfilePhotoSafely(photo);
-      if (url != null) result = result.copyWith(fotoPerfilUrl: url);
+    if (photo != null) {
+      final prepared =
+          await _prepareProfileImage(photo) ?? await _fallbackToFile(photo);
+      if (prepared == null) {
+        throw StateError(
+          'No se pudo leer la foto seleccionada. Elige otra imagen.',
+        );
+      }
+
+      final local = await _persistLocalCopy(prepared, profile.uid);
+      if (local != null) {
+        result = result.copyWith(fotoPerfilUrl: local.path);
+      }
+
+      if (FirebaseService.isReady) {
+        try {
+          final url = await FirebaseService.uploadProfilePhoto(prepared);
+          if (url.isNotEmpty) {
+            cloudPhotoUrl = url;
+            result = result.copyWith(fotoPerfilUrl: url);
+          }
+        } catch (error) {
+          debugPrint('Perfil: la foto quedo solo en el dispositivo: $error');
+          if (local == null) rethrow;
+        }
+      } else if (local == null) {
+        throw StateError(
+          'No se pudo guardar la foto en este dispositivo. Intenta de nuevo.',
+        );
+      }
+
+      await _maybeDelete(prepared);
     }
 
     await SessionStore.saveProfile(result);
-    await _saveToFirestore(result);
+    await _saveToFirestore(result, cloudPhotoUrl: cloudPhotoUrl);
     await DatabaseService.instance.upsertProfile(result);
     return result;
   }
 
+  /// Copia la foto elegida a una ruta estable de la app con nombre unico.
+  ///
+  /// El nombre incluye la marca de tiempo para que Flutter no reutilice la
+  /// imagen en cache y el cambio se vea al instante. Tambien limpia las
+  /// copias anteriores del mismo usuario para no llenar el almacenamiento.
+  static Future<File?> _persistLocalCopy(File source, String uid) async {
+    try {
+      final parent = source.parent;
+      final ext = _imageMimeType(source.path) == null
+          ? '.jpg'
+          : _extensionFor(source.path);
+      final owner = uid.isEmpty ? 'local' : uid;
+      final target = File(
+        '${parent.path}/profile_photo_${owner}_'
+        '${DateTime.now().millisecondsSinceEpoch}$ext',
+      );
+      final copy = await source.copy(target.path);
+      await _cleanupLocalCopies(parent, owner, keep: copy.path);
+      return copy;
+    } catch (error) {
+      debugPrint('Perfil: no se pudo guardar copia local de la foto: $error');
+      return null;
+    }
+  }
+
+  /// Borra copias locales anteriores para liberar espacio.
+  static Future<void> _cleanupLocalCopies(
+    Directory dir,
+    String owner, {
+    required String keep,
+  }) async {
+    try {
+      final prefix = 'profile_photo_${owner}_';
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (!name.startsWith(prefix) || entity.path == keep) continue;
+        await entity.delete();
+      }
+    } catch (_) {
+      // Limpieza best-effort: nunca debe romper el guardado del perfil.
+    }
+  }
+
   /// Recupera el perfil: primero la nube y, si no hay red, la copia local.
+  ///
+  /// Si la nube todavia no tiene foto (por ejemplo, porque se subio mientras
+  /// el dispositivo estaba sin conexion) se conserva la foto local ya elegida
+  /// en lugar de borrarla.
   Future<UserProfile?> restore() async {
     final local = await SessionStore.loadProfile();
     if (!FirebaseService.isReady) return local;
@@ -44,29 +129,38 @@ class FirebaseProfileService {
     final remote = await FirebaseService.fetchProfile();
     if (remote == null) return local;
 
-    final profile = UserProfile.fromMap(remote);
+    var profile = UserProfile.fromMap(remote);
+    final localPhoto = local?.fotoPerfilUrl ?? '';
+    if (profile.fotoPerfilUrl.isEmpty &&
+        localPhoto.isNotEmpty &&
+        !localPhoto.startsWith('http') &&
+        await File(localPhoto).exists()) {
+      profile = profile.copyWith(fotoPerfilUrl: localPhoto);
+    }
     await SessionStore.saveProfile(profile);
     return profile;
   }
 
-  /// Carga la foto seleccionada a Storage y devuelve una URL publica persistente.
+  /// Carga la foto seleccionada a Storage y devuelve una URL publica.
   ///
-  /// Usa una copia temporal en disco para evitar depender del archivo
-  /// provisionado por [ImagePicker], que puede quedar invalido antes de
-  /// completarse la subida en algunos dispositivos Android.
-  Future<String?> _uploadProfilePhotoSafely(File original) async {
+  /// La ultima barrera del flujo: si el archivo elegido no se puede leer, se
+  /// lanza un error explicito para que la interfaz lo muestre en lugar de
+  /// dejar la foto anterior sin avisar.
+  Future<String?> uploadPhotoFile(File original) async {
     final source =
         await _prepareProfileImage(original) ?? await _fallbackToFile(original);
-    if (source == null) return null;
-
-    try {
-      final url = await FirebaseService.uploadProfilePhoto(source);
-      await _maybeDelete(source);
-      return url;
-    } catch (error) {
-      debugPrint('Perfil: fallo al subir la foto de perfil: $error');
-      rethrow;
+    if (source == null) {
+      throw StateError('No se pudo leer la foto seleccionada.');
     }
+    return FirebaseService.uploadProfilePhoto(source);
+  }
+
+  /// Extension de archivo normalizada, usada al guardar la copia local.
+  static String _extensionFor(String path) {
+    final name = path.split('/').where((p) => p.isNotEmpty).last;
+    final dot = name.lastIndexOf('.');
+    if (dot <= 0) return '.jpg';
+    return name.substring(dot).toLowerCase();
   }
 
   /// Devuelve un archivo local valido compatible con Storage.
@@ -137,18 +231,29 @@ class FirebaseProfileService {
     return null;
   }
 
-  Future<void> _saveToFirestore(UserProfile profile) async {
+  /// Guarda el perfil en Firestore.
+  ///
+  /// [cloudPhotoUrl] solo se escribe cuando la foto ya vive en Storage: asi la
+  /// nube nunca guarda rutas locales del dispositivo (que serian inservibles
+  /// en otro telefono) y se conserva la URL remota anterior.
+  Future<void> _saveToFirestore(
+    UserProfile profile, {
+    String? cloudPhotoUrl,
+  }) async {
     if (!FirebaseService.isReady) return;
     final user = FirebaseService.currentUser;
     if (user == null) return;
     try {
+      final data = profile.copyWith(uid: user.uid).toMap();
+      if (cloudPhotoUrl == null || cloudPhotoUrl.isEmpty) {
+        data.remove('fotoPerfil');
+      } else {
+        data['fotoPerfil'] = cloudPhotoUrl;
+      }
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
-          .set(
-            profile.copyWith(uid: user.uid).toMap(),
-            SetOptions(merge: true),
-          );
+          .set(data, SetOptions(merge: true));
     } catch (error) {
       debugPrint('Perfil: no se pudo guardar en Firestore: $error');
     }
