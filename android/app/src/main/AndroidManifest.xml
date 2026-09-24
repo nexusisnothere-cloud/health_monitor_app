@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Segundo plano: permite pedir "Sin restricciones" en consumo de batería -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+      <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -20,7 +20,7 @@
     <uses-permission android:name="android.permission.health.READ_HYDRATION" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <application
-        android:label="health_monitor_app"
+        android:label="Vitals"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

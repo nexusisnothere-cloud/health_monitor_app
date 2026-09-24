@@ -4,7 +4,7 @@ import '../core/motion.dart';
 
 /// Campo de texto con la forma y el movimiento de Material 3 Expressive:
 /// contenedor redondeado, icono guía y respuesta animada al enfocar.
-class ExpressiveField extends StatelessWidget {
+class ExpressiveField extends StatefulWidget {
   const ExpressiveField({
     super.key,
     required this.controller,
@@ -29,21 +29,26 @@ class ExpressiveField extends StatelessWidget {
   final bool obscureText;
 
   @override
+  State<ExpressiveField> createState() => _ExpressiveFieldState();
+}
+
+class _ExpressiveFieldState extends State<ExpressiveField> {
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      obscureText: obscureText,
-      validator: validator,
-      onSaved: onSaved,
+      controller: widget.controller,
+      keyboardType: widget.keyboardType,
+      obscureText: widget.obscureText,
+      validator: widget.validator,
+      onSaved: widget.onSaved,
       cursorRadius: const Radius.circular(8),
       style: TextStyle(fontSize: 16, color: scheme.onSurface),
       decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: scheme.primary),
-        suffixIcon: suffix,
+        labelText: widget.label,
+        hintText: widget.hint,
+        prefixIcon: Icon(widget.icon, color: scheme.primary),
+        suffixIcon: widget.suffix,
       ),
     );
   }

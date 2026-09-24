@@ -11,6 +11,7 @@ import '../firebase_service.dart';
 import '../models/daily_metrics.dart';
 import '../models/user_profile.dart';
 import '../widget_service.dart';
+import 'firebase_profile_service.dart';
 import 'notification_service.dart';
 import 'session_store.dart';
 
@@ -58,7 +59,7 @@ class MetricsService extends ChangeNotifier {
   /// Carga perfil, historial y métricas guardadas. Sin datos previos todo
   /// queda en cero.
   Future<void> load(UserProfile newProfile) async {
-    profile = newProfile;
+    profile = _keepSavedGoals(newProfile);
     _uid = newProfile.uid.isEmpty
         ? await SessionStore.sessionId()
         : newProfile.uid;
@@ -85,6 +86,36 @@ class MetricsService extends ChangeNotifier {
     await _syncWidgets();
     await _loadRemoteHistory();
     _listenPedometer();
+  }
+
+  /// Conserva las metas ya configuradas frente a instantáneas antiguas.
+  ///
+  /// Cualquier pantalla que guarde el perfil puede aportar una copia creada
+  /// antes de que la persona cambiara sus metas. Si esa copia solo trae los
+  /// valores por defecto y la cuenta ya tenía metas propias, se mantienen las
+  /// actuales para que la meta no "vuelva" a su valor anterior.
+  UserProfile _keepSavedGoals(UserProfile incoming) {
+    if (incoming.uid != profile.uid) return incoming;
+
+    const defaultDaily = AppConfig.defaultDailyGoal;
+    const defaultWeekly = AppConfig.defaultWeeklyGoal;
+    const defaultMonthly = AppConfig.defaultMonthlyGoal;
+
+    final incomingIsDefault = incoming.dailyGoal == defaultDaily &&
+        incoming.weeklyGoal == defaultWeekly &&
+        incoming.monthlyGoal == defaultMonthly;
+    if (!incomingIsDefault) return incoming;
+
+    final currentHasOwnGoals = profile.dailyGoal != defaultDaily ||
+        profile.weeklyGoal != defaultWeekly ||
+        profile.monthlyGoal != defaultMonthly;
+    if (!currentHasOwnGoals) return incoming;
+
+    return incoming.copyWith(
+      dailyGoal: profile.dailyGoal,
+      weeklyGoal: profile.weeklyGoal,
+      monthlyGoal: profile.monthlyGoal,
+    );
   }
 
   /// El podómetro del sistema reporta pasos desde el arranque. Guardamos
@@ -162,20 +193,38 @@ class MetricsService extends ChangeNotifier {
   }
 
   /// Guarda las metas configuradas por la persona usuaria.
-  Future<void> updateGoals({
+  ///
+  /// Devuelve `true` cuando la meta quedó aplicada en el dispositivo. Nunca
+  /// lanza: ni la copia local, ni la nube, ni los widgets pueden subir una
+  /// excepción a la pantalla ("error al guardar").
+  Future<bool> updateGoals({
     int? dailyGoal,
     int? weeklyGoal,
     int? monthlyGoal,
   }) async {
+    final previous = profile;
     profile = profile.copyWith(
       dailyGoal: dailyGoal,
       weeklyGoal: weeklyGoal,
       monthlyGoal: monthlyGoal,
     );
-    await SessionStore.saveProfile(profile);
-    await _syncWidgets();
-    _resetAnnouncements();
+    try {
+      await SessionStore.saveProfile(profile);
+    } catch (error) {
+      debugPrint('Metas: no se pudo escribir la copia local: $error');
+      profile = previous;
+      notifyListeners();
+      return false;
+    }
     notifyListeners();
+    // La nube se sincroniza en segundo plano: si solo quedara la copia
+    // local, la siguiente restauracion del perfil reemplazaria la meta por
+    // el valor antiguo que todavia vive en Firestore.
+    unawaited(_saveProfileRemote(profile));
+    // Los widgets se refrescan sin bloquear el guardado.
+    unawaited(_syncWidgetsSafe());
+    unawaited(_resetAnnouncementsSafe());
+    return true;
   }
 
   DailyMetrics _withSteps(int steps) {
@@ -287,6 +336,38 @@ class MetricsService extends ChangeNotifier {
     await SessionStore.saveString(_scoped(_keyDailyAnnounced), '');
     await SessionStore.saveString(_scoped(_keyWeeklyAnnounced), '');
     await SessionStore.saveString(_scoped(_keyMonthlyAnnounced), '');
+  }
+
+  /// Refresca los widgets del launcher con los valores actuales.
+  ///
+  /// Nunca deja escapar un error: un fallo del plugin no debe mostrarse como
+  /// si el guardado de la meta hubiera fallado.
+  Future<void> _syncWidgetsSafe() async {
+    try {
+      await _syncWidgets();
+    } catch (error) {
+      debugPrint('Metas: no se pudieron refrescar los widgets: $error');
+    }
+  }
+
+  /// Limpia los avisos de "meta cumplida" sin bloquear ni propagar errores a
+  /// la pantalla de metas.
+  Future<void> _resetAnnouncementsSafe() async {
+    try {
+      await _resetAnnouncements();
+    } catch (error) {
+      debugPrint('Metas: no se pudieron reiniciar los avisos: $error');
+    }
+  }
+
+  /// Guarda una copia del perfil en la nube (mejor esfuerzo, sin errores
+  /// visibles: el guardado local ya quedo aplicado).
+  Future<void> _saveProfileRemote(UserProfile updated) async {
+    try {
+      await FirebaseProfileService.instance.save(updated);
+    } catch (error) {
+      debugPrint('Metas: no se pudieron guardar en la nube: $error');
+    }
   }
 
   /// Refresca los widgets del launcher con los valores actuales.

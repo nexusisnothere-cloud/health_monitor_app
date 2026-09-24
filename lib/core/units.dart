@@ -33,6 +33,25 @@ double? parseWeightKg(String? raw) {
   final cleaned = raw.trim().replaceAll(',', '.');
   if (cleaned.isEmpty) return null;
   final value = double.tryParse(cleaned);
-  if (value == null || value <= 0 || value > 500) return null;
+    if (value == null || value <= 0 || value > 500) return null;
+  return value;
+}
+
+/// Convierte el texto de una meta de pasos a entero.
+///
+/// Acepta notación española (`'8.000'`, `'8,000'`) y número plano (`'8000'`):
+///
+/// ```dart
+/// parseGoalSteps('8.000');  // → 8000
+/// parseGoalSteps('8,000');  // → 8000
+/// parseGoalSteps('8000');  // → 8000
+/// parseGoalSteps('abc');   // → null
+/// parseGoalSteps('-10');   // → null (debe ser positivo)
+/// ```
+int? parseGoalSteps(String? raw) {
+  if (raw == null) return null;
+  final cleaned = raw.trim().replaceAll('.', '').replaceAll(',', '');
+  final value = int.tryParse(cleaned);
+  if (value == null || value <= 0) return null;
   return value;
 }

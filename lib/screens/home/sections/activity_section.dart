@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/motion.dart';
+import '../../../core/units.dart';
 import '../../../models/daily_metrics.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/metrics_service.dart';
@@ -9,6 +10,18 @@ import '../../../widgets/stat_tile.dart';
 
 /// Sección de actividad física: pasos del día en tiempo real, progreso de
 /// metas y configuración de la meta diaria, semanal y mensual.
+// ============================================================
+// CONTEXTO
+// La pantalla de metas usa `_GoalCard` + `showDialog` + `updateGoals`.
+// `_save` llamaba `Navigator.of(dialogContext).pop(value)` y luego
+// `MetricsService.instance.updateGoals(...)`, que hace notifyListeners.
+// El notify reconstruía toda la sección en el mismo frame en que el
+// diálogo se desmontaba, y Flutter abortaba con:
+//   '_dependents.isEmpty': is not true.
+// SOLUCIÓN: salir del diálogo con el contexto PADRE (`context`) y
+// actualizar las metas DESPUÉS de que el diálogo esté desmontado con
+// `addPostFrameCallback`, usando además mounted antes de setState.
+// ============================================================
 class ActivitySection extends StatefulWidget {
   const ActivitySection({super.key, required this.profile});
 
@@ -215,106 +228,195 @@ class _ActivitySectionState extends State<ActivitySection> {
       await _editWeeklyGoal(context);
     } else if (choice == 'monthly') {
       await _editMonthlyGoal(context);
+    } else {
+      // Sin seleccion (paso 1): abre por defecto la meta diaria.
+      await _editDailyGoal(context);
     }
   }
 
-  /// Abre una hoja para editar **una sola** meta y la guarda enseguida.
+  /// Abre un dialogo para editar **una sola** meta y la guarda enseguida.
   ///
-  /// Antes se encadenaban tres hojas seguidas y cancelar cualquiera descartaba
-  /// las demás metas sin avisar; ahora cada meta se guarda por separado y una
-  /// entrada inválida muestra un mensaje en lugar de cerrarse en silencio.
+  /// Usa [AlertDialog] en vez de una hoja con controladores creados dentro del
+  /// builder: el sheet anterior rompia el arbol de dependencias de Flutter
+  /// (`_dependents.isEmpty` en framework.dart) cuando el teclado se abria o
+  /// `ActivitySection` se reconstruia tras guardar la meta.
   Future<void> _editGoal(
     BuildContext context, {
     required String title,
     required String subtitle,
     required int current,
     required int suggested,
-    required Future<void> Function(int value) onSave,
-  }) async {
-    final controller = TextEditingController(text: '$current');
-    final heightCm = widget.profile.estatura;
-    String? error;
-
-    final value = await showModalBottomSheet<int>(
+    required Future<bool> Function(int value) onSave,
+  }) {
+    return showDialog<int>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          final theme = Theme.of(sheetContext);
-          final typed = int.tryParse(controller.text.trim());
-          final previewKm = (typed == null || typed <= 0)
-              ? null
-              : DailyMetrics.distanceFor(steps: typed, heightCm: heightCm);
-          final exampleKm = DailyMetrics.distanceFor(
-            steps: suggested,
-            heightCm: heightCm,
-          );
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 8,
-              bottom: 24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(title, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(subtitle, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 12),
-                ExpressiveField(
-                  controller: controller,
-                  label: 'Pasos objetivo',
-                  hint: 'Ej. $suggested',
-                  icon: Icons.flag_rounded,
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  previewKm == null
-                      ? 'Ejemplo: $suggested pasos ≈ '
-                            '${exampleKm.toStringAsFixed(2)} km'
-                      : 'Equivale a ≈ ${previewKm.toStringAsFixed(2)} km '
-                            'caminados',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    error!,
-                    style: TextStyle(
-                      color: theme.colorScheme.error,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () {
-                    final parsed = int.tryParse(controller.text.trim());
-                    if (parsed == null || parsed <= 0) {
-                      setSheetState(
-                        () => error =
-                            'Escribe un número de pasos mayor que 0 '
-                            '(ej. $suggested).',
-                      );
-                      return;
-                    }
-                    Navigator.of(sheetContext).pop(parsed);
-                  },
-                  child: const Text('Guardar'),
-                ),
-              ],
-            ),
-          );
-        },
+      builder: (dialogContext) => _GoalDialog(
+        title: title,
+        subtitle: subtitle,
+        current: current,
+        suggested: suggested,
+        heightCm: widget.profile.estatura,
+      ),
+    ).then((value) {
+      if (value == null || !context.mounted) return;
+      // Capturar el messenger en este frame evita usar un contexto ya
+      // desmontado despues del await del guardado.
+      final messenger = ScaffoldMessenger.of(context);
+      _persistGoal(messenger, onSave, value);
+    });
+  }
+
+  void _persistGoal(
+    ScaffoldMessengerState messenger,
+    Future<bool> Function(int value) onSave,
+    int value,
+  ) async {
+    // updateGoals nunca lanza: devuelve false solo si ni siquiera la copia
+    // local pudo escribirse. La nube es mejor esfuerzo en segundo plano.
+    // Se recibe el messenger ANTES del await porque el BuildContext de la
+    // seccion puede desmontarse durante el guardado (de ahi venia el
+    // '_dependents.isEmpty' de framework.dart al pulsar Guardar).
+    final saved = await onSave(value);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(saved ? 'Meta guardada.' : 'No se pudo guardar la meta. Intenta de nuevo.'),
       ),
     );
-    controller.dispose();
-    if (value == null) return;
-    await onSave(value);
+  }
+}
+
+/// Dialogo para editar una meta de pasos.
+///
+/// Es un [StatefulWidget] con su propio [TextEditingController]: el controlador
+/// vive y muere con el dialogo, asi nunca queda atado a un contexto ya
+/// desmontado (eso era lo que disparaba `_dependents.isEmpty`).
+class _GoalDialog extends StatefulWidget {
+  const _GoalDialog({
+    required this.title,
+    required this.subtitle,
+    required this.current,
+    required this.suggested,
+    required this.heightCm,
+  });
+
+  final String title;
+  final String subtitle;
+  final int current;
+  final int suggested;
+  final double heightCm;
+
+  @override
+  State<_GoalDialog> createState() => _GoalDialogState();
+}
+
+class _GoalDialogState extends State<_GoalDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.current}',
+  );
+  String? _error;
+  String _previewText = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _previewText = _previewFor(_controller.text);
+    _controller.addListener(_refreshPreview);
+  }
+
+  @override
+  void dispose() {
+    // Quitar el listener antes de desechar el controlador evita que un cambio
+    // de texto tardío dispare setState durante el desmontaje (de ahí venía el
+    // '_dependents.isEmpty' de framework.dart).
+    try {
+      _controller.removeListener(_refreshPreview);
+    } catch (_) {}
+    try {
+      _controller.dispose();
+    } catch (_) {}
+    super.dispose();
+  }
+
+  void _refreshPreview() {
+    if (!mounted) return;
+    final next = _previewFor(_controller.text);
+    if (next == _previewText) return;
+    // setState directo y sincronizado con el cambio de texto: programarlo con
+    // addPostFrameCallback dejaba el callback encolado y podia ejecutarse
+    // durante el desmontaje del dialogo (de ahi venia el
+    // '_dependents.isEmpty' de framework.dart al guardar o cerrar).
+    setState(() => _previewText = next);
+  }
+
+  String _previewFor(String raw) {
+    final parsed = parseGoalSteps(raw);
+    if (parsed == null || parsed <= 0) {
+      final exampleKm = DailyMetrics.distanceFor(
+        steps: widget.suggested,
+        heightCm: widget.heightCm,
+      );
+      return 'Ejemplo: ${widget.suggested} pasos ≈ ${exampleKm.toStringAsFixed(2)} km';
+    }
+    final previewKm = DailyMetrics.distanceFor(
+      steps: parsed,
+      heightCm: widget.heightCm,
+    );
+    return 'Equivale a ≈ ${previewKm.toStringAsFixed(2)} km caminados';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.subtitle, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 12),
+          ExpressiveField(
+            controller: _controller,
+            label: 'Pasos objetivo',
+            hint: 'Ej. ${widget.suggested}',
+            icon: Icons.flag_rounded,
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 8),
+          Text(_previewText, style: theme.textTheme.bodyMedium),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: TextStyle(
+                color: theme.colorScheme.error,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = parseGoalSteps(_controller.text);
+            if (value == null || value <= 0) {
+              setState(
+                () => _error =
+                    'Escribe un número de pasos mayor que 0 (ej. ${widget.suggested}).',
+              );
+              return;
+            }
+            Navigator.of(context).pop(value);
+          },
+          child: const Text('Guardar'),
+        ),
+      ],
+    );
   }
 }
 

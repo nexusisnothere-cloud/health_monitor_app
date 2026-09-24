@@ -53,7 +53,16 @@ class _HomeModuleState extends State<HomeModule> {
     if (mounted) setState(() {});
   }
 
-  UserProfile get _profile => widget.profile ?? MetricsService.instance.profile;
+  /// Perfil vivo de la sesión.
+  ///
+  /// Se prefiere la copia que mantiene [MetricsService] porque es la que se
+  /// actualiza al guardar cambios (por ejemplo, una meta nueva); la propiedad
+  /// [profile] del widget es la instantánea con la que arrancó la app y, si se
+  /// usara, devolvería las metas antiguas y parecería que "se revierten".
+  UserProfile get _profile =>
+      MetricsService.instance.isLoaded
+          ? MetricsService.instance.profile
+          : (widget.profile ?? MetricsService.instance.profile);
 
   void _onSignOut() {
     widget.onSignOut?.call();

@@ -9,7 +9,8 @@ plugins {
 
 android {
     namespace = "com.example.health_monitor_app"
-    compileSdk = flutter.compileSdkVersion
+    // file_picker y flutter_plugin_android_lifecycle exigen API 36 o superior.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

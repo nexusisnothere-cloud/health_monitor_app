@@ -1,9 +1,8 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../core/motion.dart';
 import '../../../models/user_profile.dart';
@@ -52,10 +51,16 @@ class _ProfileSectionState extends State<ProfileSection> {
     });
 
     try {
-      final previous = widget.profile.fotoPerfilUrl;
+      // Se parte del perfil vivo (con las metas ya guardadas) y no de la
+      // instantánea inicial del widget: guardar la foto no debe revertir las
+      // metas que la persona acaba de configurar.
+      final base = MetricsService.instance.isLoaded
+          ? MetricsService.instance.profile
+          : widget.profile;
+      final previous = base.fotoPerfilUrl;
       final saved = await FirebaseProfileService.instance.save(
-        widget.profile,
-        photo: File(source.path),
+        base,
+        photo: source,
       );
       await MetricsService.instance.load(saved);
       if (!mounted) return;
@@ -89,24 +94,29 @@ class _ProfileSectionState extends State<ProfileSection> {
     PaintingBinding.instance.imageCache.evict(NetworkImage(url));
   }
 
-  /// Selector de multimedia que, por ahora, abre la galeria para foto,
-  /// pero deja preparada la extension para otros tipos de medio.
-  Future<XFile?> _showMediaPicker() async {
+    /// Selector de multimedia basado en el file picker del sistema operativo.
+  ///
+  /// Ventajas frente al anterior `ImagePicker.gallery`:
+  ///  - Abre la galería local del fabricante (Xiaomi Gallery, Oppo, etc.) y
+  ///    Google Photos como una opción más entre las apps visualizadoras.
+  ///  - Permite cambiar de tipo de medio (imagen, video, audio) sin tocar
+  ///    este código: solo ajusta [allowedExtensions].
+  ///  - No depende de que `ImagePicker` exponga un chooser limitado.
+  Future<File?> _showMediaPicker() async {
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 80,
-        maxWidth: 1024,
-        maxHeight: 1024,
+      // file_picker v13: `pickFile` devuelve el archivo elegido (o null si se
+      // canceló); no existe `withData` ni `.files` como en versiones previas.
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'heic'],
       );
-      return picked;
-    } on PlatformException catch (error) {
-      // Permisos o selector no disponible en la plataforma.
-      debugPrint('Perfil: selector de multimedia no disponible: $error');
-      setState(() => _photoError = 'No se puede acceder a la galeria.');
-      return null;
-    } catch (error) {
-      debugPrint('Perfil: selector de multimedia fallo: $error');
+      final path = picked?.path;
+      if (path == null || path.isEmpty) {
+        return null; // el usuario canceló.
+      }
+      return File(path);
+    } catch (error, stack) {
+      debugPrint('Perfil: selector de multimedia fallo: $error\n$stack');
       setState(() => _photoError = 'No se pudo abrir la galeria.');
       return null;
     }

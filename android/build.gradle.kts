@@ -26,6 +26,9 @@ subprojects {
 subprojects {
     plugins.withId("com.android.library") {
         extensions.configure<LibraryExtension> {
+            // Exigido por file_picker / flutter_plugin_android_lifecycle
+            // (AAR metadata requiere API 36 o superior).
+            compileSdk = 36
             compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17
@@ -117,6 +120,37 @@ project(":dynamic_color") {
     afterEvaluate {
         extensions.configure<LibraryExtension> {
             compileSdk = 36
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+            }
+        }
+    }
+    tasks.withType<JavaCompile>().configureEach {
+        sourceCompatibility = JavaVersion.VERSION_17.toString()
+        targetCompatibility = JavaVersion.VERSION_17.toString()
+    }
+    tasks.withType<KotlinCompile>().configureEach {
+        compilerOptions.jvmTarget.set(
+            org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        )
+    }
+}
+
+// device_info_plus 13.x (dependencia transitiva de `health`) solo aplica el
+// plugin de Kotlin cuando AGP es menor que 9, porque da por hecho el Kotlin
+// integrado de AGP 9. Este proyecto lo tiene desactivado
+// (android.builtInKotlin=false en gradle.properties, requerido por los demas
+// plugins), asi que sus clases Kotlin nunca llegaban al classpath de la app y
+// GeneratedPluginRegistrant no compilaba:
+//   error: cannot find symbol DeviceInfoPlusPlugin
+// Se aplica KGP explicitamente, igual que en el resto de los modulos.
+project(":device_info_plus") {
+    plugins.withId("com.android.library") {
+        pluginManager.apply("org.jetbrains.kotlin.android")
+    }
+    afterEvaluate {
+        extensions.configure<LibraryExtension> {
             compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17

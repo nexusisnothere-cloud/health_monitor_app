@@ -30,7 +30,7 @@ class FirebaseProfileService {
   /// Si la subida falla, la app conserva la copia local y muestra la foto
   /// nueva en lugar de fallar en silencio como antes.
   Future<UserProfile> save(UserProfile profile, {File? photo}) async {
-    var result = profile;
+    var result = await _keepSavedGoals(profile);
     String? cloudPhotoUrl;
 
     if (photo != null) {
@@ -71,6 +71,39 @@ class FirebaseProfileService {
     await _saveToFirestore(result, cloudPhotoUrl: cloudPhotoUrl);
     await DatabaseService.instance.upsertProfile(result);
     return result;
+  }
+
+  /// Conserva las metas ya guardadas cuando el perfil entrante solo trae los
+  /// valores por defecto.
+  ///
+  /// Al volver a registrar la misma cuenta el formulario reconstruye el perfil
+  /// sin metas, y estas volverian a su valor por defecto. Aqui se reutilizan
+  /// las que ya estaban guardadas para esa misma cuenta.
+  static Future<UserProfile> _keepSavedGoals(UserProfile incoming) async {
+    final incomingIsDefault =
+        incoming.dailyGoal == AppConfig.defaultDailyGoal &&
+            incoming.weeklyGoal == AppConfig.defaultWeeklyGoal &&
+            incoming.monthlyGoal == AppConfig.defaultMonthlyGoal;
+    // Las cuentas locales (sin uid) no se mezclan entre si: cada registro
+    // local debe empezar con sus propios valores.
+    if (!incomingIsDefault || incoming.uid.isEmpty) return incoming;
+
+    final previous = await SessionStore.loadProfile();
+    if (previous == null || previous.uid != incoming.uid) return incoming;
+
+    final previousHasOwnGoals =
+        previous.dailyGoal != AppConfig.defaultDailyGoal ||
+            previous.weeklyGoal != AppConfig.defaultWeeklyGoal ||
+            previous.monthlyGoal != AppConfig.defaultMonthlyGoal;
+    if (!previousHasOwnGoals) return incoming;
+
+    return incoming.copyWith(
+      dailyGoal: previous.dailyGoal,
+      weeklyGoal: previous.weeklyGoal,
+      monthlyGoal: previous.monthlyGoal,
+      waterGoalLiters: previous.waterGoalLiters,
+      sleepGoalMinutes: previous.sleepGoalMinutes,
+    );
   }
 
   /// Copia la foto elegida a una ruta estable de la app con nombre unico.
@@ -136,6 +169,30 @@ class FirebaseProfileService {
         !localPhoto.startsWith('http') &&
         await File(localPhoto).exists()) {
       profile = profile.copyWith(fotoPerfilUrl: localPhoto);
+    }
+    // Las metas se escriben tambien en la nube (ver
+    // MetricsService.updateGoals), pero la copia local es la que refleja la
+    // ultima accion de la persona en este dispositivo.
+    //
+    // Se comprueba la *presencia* de las claves y no su valor: al leer un
+    // documento sin metas, UserProfile.fromMap devuelve la meta por defecto
+    // (nunca 0), asi que comparar con <= 0 no detectaba nada y la meta
+    // recien guardada "volvia" al valor antiguo o por defecto.
+    if (local != null) {
+      final remoteHasGoals = remote.containsKey('dailyGoal') ||
+          remote.containsKey('weeklyGoal') ||
+          remote.containsKey('monthlyGoal');
+      final localHasOwnGoals =
+          local.dailyGoal != AppConfig.defaultDailyGoal ||
+              local.weeklyGoal != AppConfig.defaultWeeklyGoal ||
+              local.monthlyGoal != AppConfig.defaultMonthlyGoal;
+      if (!remoteHasGoals || localHasOwnGoals) {
+        profile = profile.copyWith(
+          dailyGoal: local.dailyGoal,
+          weeklyGoal: local.weeklyGoal,
+          monthlyGoal: local.monthlyGoal,
+        );
+      }
     }
     await SessionStore.saveProfile(profile);
     return profile;

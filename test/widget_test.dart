@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:health_monitor_app/app.dart';
-import 'package:health_monitor_app/exercise_routine_service.dart';
-import 'package:health_monitor_app/firebase_service.dart';
-import 'package:health_monitor_app/menstrual_cycle_service.dart';
-import 'package:health_monitor_app/sleep_service.dart';
+import 'package:vitals/app.dart';
+import 'package:vitals/exercise_routine_service.dart';
+import 'package:vitals/firebase_service.dart';
+import 'package:vitals/menstrual_cycle_service.dart';
+import 'package:vitals/sleep_service.dart';
 
 void main() {
   testWidgets('home shows clean zeroed counters', (WidgetTester tester) async {
