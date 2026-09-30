@@ -23,6 +23,7 @@ plugins {
     // START: FlutterFire Configuration
     id("com.google.gms.google-services") version("4.4.4") apply false
     // END: FlutterFire Configuration
+    // Necesario mientras siga android.builtInKotlin=false en gradle.properties.
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
 }
 
