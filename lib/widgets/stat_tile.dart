@@ -38,16 +38,12 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context).textTheme;
-    final card = Container(
+    // El interruptor global manda; [glass] permite forzarlo en un caso concreto.
+    final useGlass = glass || glassModeOn(context);
+    return SurfaceCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: glass
-            ? Colors.transparent
-            : scheme.surfaceContainerHigh,
-        borderRadius: AppThemeRadius.medium,
-      ),
+      forceGlass: useGlass,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -87,11 +83,6 @@ class StatTile extends StatelessWidget {
           ],
         ],
       ),
-    );
-    return GlassSurface(
-      enabled: glass,
-      borderRadius: AppThemeRadius.medium,
-      child: card,
     );
   }
 }

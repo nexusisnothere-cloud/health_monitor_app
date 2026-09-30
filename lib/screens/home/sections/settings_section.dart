@@ -8,6 +8,7 @@ import '../../../state/settings_scope.dart';
 import '../../../system_permission_service.dart';
 import '../../../widgets/coach_api_key_field.dart';
 import '../../../widgets/expressive_field.dart';
+import '../../../widgets/glass_mode_switch.dart';
 import '../../../widgets/google_fit_panel.dart';
 import '../../../widgets/reminder_settings.dart';
 
@@ -50,14 +51,7 @@ class SettingsSection extends StatelessWidget {
           value: settings.amoled,
           onChanged: settings.onAmoledChanged,
         ),
-        SwitchListTile(
-          title: const Text('Liquid Glass'),
-          subtitle: const Text(
-            'Experimental: tarjetas translúcidas con desenfoque',
-          ),
-          value: settings.glassMode,
-          onChanged: settings.onGlassModeChanged,
-        ),
+        const GlassModeSwitch(),
         const SizedBox(height: 8),
         Text('Tema', style: theme.titleMedium),
         const SizedBox(height: 8),

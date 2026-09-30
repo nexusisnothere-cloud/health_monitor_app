@@ -9,6 +9,7 @@ import '../../../models/user_profile.dart';
 import '../../../services/cycle_repository.dart';
 import '../../../services/metrics_service.dart';
 import '../../../widgets/expressive_field.dart';
+import '../../../widgets/glass_surface.dart';
 
 /// Sección de salud: rutinas según edad, padecimiento, estatura y género.
 /// Las mujeres ven el calendario menstrual; las personas de 50+ ven
@@ -118,14 +119,9 @@ class _RoutineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return SurfaceCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: AppThemeRadius.medium,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

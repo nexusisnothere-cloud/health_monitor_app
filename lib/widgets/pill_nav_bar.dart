@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/motion.dart';
 import 'expressive_field.dart';
+import 'glass_surface.dart';
 
 /// Un destino de la píldora de navegación.
 class PillDestination {
@@ -37,19 +38,16 @@ class PillNavBar extends StatelessWidget {
         right: 16,
         bottom: 12 + MediaQuery.viewPaddingOf(context).bottom,
       ),
-      child: Container(
+      child: SurfaceCard(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: AppThemeRadius.large,
-          boxShadow: [
-            BoxShadow(
-              color: scheme.shadow.withValues(alpha: 0.16),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
+        borderRadius: AppThemeRadius.large,
+        shadows: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

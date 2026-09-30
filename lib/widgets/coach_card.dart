@@ -6,6 +6,7 @@ import '../core/motion.dart';
 import '../services/health_coach_service.dart';
 import '../services/metrics_service.dart';
 import 'expressive_field.dart';
+import 'glass_surface.dart';
 
 /// Tarjeta "Coach de salud" [EXPERIMENTAL] en Inicio.
 ///
@@ -58,12 +59,9 @@ class _CoachCardState extends State<CoachCard> {
     final answer = _answer;
     return RevealIn(
       index: 4,
-      child: Container(
+      child: SurfaceCard(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: scheme.secondaryContainer,
-          borderRadius: AppThemeRadius.medium,
-        ),
+        color: scheme.secondaryContainer,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -10,6 +10,35 @@ import 'package:vitals/services/metrics_service.dart';
 import 'package:vitals/services/reminder_service.dart';
 import 'package:vitals/services/session_store.dart';
 import 'package:vitals/state/settings_scope.dart';
+import 'package:vitals/widgets/glass_mode_switch.dart';
+import 'package:vitals/widgets/glass_surface.dart';
+
+/// Monta [child] dentro de un SettingsScope con el modo glass pedido.
+Widget _host(Widget child, {required bool glass}) {
+  return SettingsScope(
+    themeMode: ThemeMode.light,
+    seedColor: AppColors.seed,
+    amoled: false,
+    useSystemColor: false,
+    glassMode: glass,
+    onThemeModeChanged: (_) {},
+    onSeedColorChanged: (_) {},
+    onAmoledChanged: (_) {},
+    onUseSystemColorChanged: (_) {},
+    onGlassModeChanged: (_) {},
+    child: MaterialApp(home: Scaffold(body: child)),
+  );
+}
+
+/// Tarjeta de ejemplo para comprobar el estilo de superficie.
+class _SampleCard extends StatelessWidget {
+  const _SampleCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SurfaceCard(child: Text('Tarjeta de prueba'));
+  }
+}
 
 /// Pruebas de la v9: corte de día a medianoche local, copia de metas por
 /// cuenta, paleta extendida, recordatorios y coach de salud.
@@ -112,6 +141,68 @@ void main() {
     test('el modo Liquid Glass se guarda y se restaura', () {
       final settings = AppSettings.defaults.copyWith(glassMode: true);
       expect(AppSettings.fromMap(settings.toMap()).glassMode, isTrue);
+    });
+  });
+
+  group('Estilo de interfaz: Expressive <-> Liquid Glass', () {
+    testWidgets('apagado, SurfaceCard queda sólida y sin desenfoque', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const _SampleCard(), glass: false));
+
+      expect(find.byType(SurfaceCard), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    testWidgets('encendido, SurfaceCard añade el desenfoque', (tester) async {
+      await tester.pumpWidget(_host(const _SampleCard(), glass: true));
+
+      expect(find.byType(BackdropFilter), findsOneWidget);
+    });
+
+    testWidgets('el interruptor de Ajustes refleja el modo activo', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const GlassModeSwitch(), glass: true));
+
+      expect(find.text('Estilo Liquid Glass'), findsOneWidget);
+      expect(find.textContaining('Liquid Glass (translúcido)'), findsOneWidget);
+    });
+
+    testWidgets('apagado, el interruptor indica Material 3 Expressive', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const GlassModeSwitch(), glass: false));
+
+      expect(find.textContaining('Material 3 Expressive'), findsOneWidget);
+    });
+
+    testWidgets('el interruptor avisa al tocarlo y cambia el estilo', (
+      tester,
+    ) async {
+      bool? requested;
+      await tester.pumpWidget(
+        SettingsScope(
+          themeMode: ThemeMode.light,
+          seedColor: AppColors.seed,
+          amoled: false,
+          useSystemColor: false,
+          glassMode: false,
+          onThemeModeChanged: (_) {},
+          onSeedColorChanged: (_) {},
+          onAmoledChanged: (_) {},
+          onUseSystemColorChanged: (_) {},
+          onGlassModeChanged: (value) => requested = value,
+          child: const MaterialApp(
+            home: Scaffold(body: GlassModeSwitch()),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+
+      expect(requested, isTrue);
     });
   });
 

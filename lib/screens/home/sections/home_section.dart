@@ -178,12 +178,11 @@ class _ProgressCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final progress = goal <= 0 ? 0.0 : (steps / goal).clamp(0.0, 1.0);
 
-    final card = Container(
+    return SurfaceCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: glass ? Colors.transparent : scheme.primaryContainer,
-        borderRadius: AppThemeRadius.large,
-      ),
+      borderRadius: AppThemeRadius.large,
+      color: scheme.primaryContainer,
+      forceGlass: glass || glassModeOn(context),
       child: Row(
         children: [
           SizedBox(
@@ -242,12 +241,6 @@ class _ProgressCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-
-    return GlassSurface(
-      enabled: glass,
-      borderRadius: AppThemeRadius.large,
-      child: card,
     );
   }
 }

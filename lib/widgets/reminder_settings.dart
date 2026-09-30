@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/motion.dart';
 import '../services/reminder_service.dart';
+import 'glass_surface.dart';
 
 /// Tarjeta "Recordatorios" de Personalización.
 ///
@@ -78,38 +79,35 @@ class _ReminderSettingsState extends State<ReminderSettings> {
 
     return RevealIn(
       index: 3,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (final config in configs)
-                SwitchListTile(
-                  title: Text(config.title),
-                  subtitle: Text(
-                    config.enabled
-                        ? 'Todos los días a las ${config.timeLabel}'
-                        : 'Desactivado',
-                  ),
-                  value: config.enabled,
-                  onChanged: (value) => _toggle(config, value),
-                  secondary: IconButton(
-                    tooltip: 'Cambiar hora',
-                    icon: const Icon(Icons.schedule_rounded),
-                    onPressed: () => _pickTime(config),
-                  ),
+      child: SurfaceCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            for (final config in configs)
+              SwitchListTile(
+                title: Text(config.title),
+                subtitle: Text(
+                  config.enabled
+                      ? 'Todos los días a las ${config.timeLabel}'
+                      : 'Desactivado',
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Text(
-                  'Los avisos llegan aunque la app esté cerrada. Se pueden '
-                  'silenciar en cualquier momento desde aquí.',
-                  style: theme.bodySmall,
+                value: config.enabled,
+                onChanged: (value) => _toggle(config, value),
+                secondary: IconButton(
+                  tooltip: 'Cambiar hora',
+                  icon: const Icon(Icons.schedule_rounded),
+                  onPressed: () => _pickTime(config),
                 ),
               ),
-            ],
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Text(
+                'Los avisos llegan aunque la app esté cerrada. Se pueden '
+                'silenciar en cualquier momento desde aquí.',
+                style: theme.bodySmall,
+              ),
+            ),
+          ],
         ),
       ),
     );

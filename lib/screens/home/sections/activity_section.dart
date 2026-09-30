@@ -6,6 +6,7 @@ import '../../../models/daily_metrics.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/metrics_service.dart';
 import '../../../widgets/expressive_field.dart';
+import '../../../widgets/glass_surface.dart';
 import '../../../widgets/stat_tile.dart';
 
 /// Sección de actividad física: pasos del día en tiempo real, progreso de
@@ -450,12 +451,8 @@ class _GoalCard extends StatelessWidget {
       steps: progress,
       heightCm: heightCm,
     );
-    return Container(
+    return SurfaceCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: AppThemeRadius.medium,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -8,6 +8,7 @@ import '../../../services/sensor_calibration.dart';
 import '../../../services/sleep_repository.dart';
 import '../../../sleep_service.dart';
 import '../../../widgets/expressive_field.dart';
+import '../../../widgets/glass_surface.dart';
 
 /// Monitor de sueño: horas dormidas, fases del sueño, síntomas según las
 /// horas descansadas y calibración del sensor para medir el descanso.
@@ -209,13 +210,9 @@ class _EmptyNightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return SurfaceCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: AppThemeRadius.large,
-      ),
+      borderRadius: AppThemeRadius.large,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
