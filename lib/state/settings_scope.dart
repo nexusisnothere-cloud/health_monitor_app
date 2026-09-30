@@ -9,11 +9,16 @@ class AppSettings {
   final bool amoled;
   final bool useSystemColor;
 
+  /// [EXPERIMENTAL] Modo "Liquid Glass" (estilo iOS 26): superficies
+  /// translúcidas con desenfoque en las tarjetas principales.
+  final bool glassMode;
+
   const AppSettings({
     this.themeMode = ThemeMode.system,
     this.seedColor = AppColors.seed,
     this.amoled = false,
     this.useSystemColor = false,
+    this.glassMode = false,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -23,12 +28,14 @@ class AppSettings {
     Color? seedColor,
     bool? amoled,
     bool? useSystemColor,
+    bool? glassMode,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       seedColor: seedColor ?? this.seedColor,
       amoled: amoled ?? this.amoled,
       useSystemColor: useSystemColor ?? this.useSystemColor,
+      glassMode: glassMode ?? this.glassMode,
     );
   }
 
@@ -37,6 +44,7 @@ class AppSettings {
     'seedColor': seedColor.toARGB32(),
     'amoled': amoled,
     'useSystemColor': useSystemColor,
+    'glassMode': glassMode,
   };
 
   factory AppSettings.fromMap(Map<String, dynamic> map) {
@@ -51,9 +59,11 @@ class AppSettings {
       seedColor: rawSeed is int ? Color(rawSeed) : AppColors.seed,
       amoled: (map['amoled'] as bool?) ?? false,
       useSystemColor: (map['useSystemColor'] as bool?) ?? false,
+      glassMode: (map['glassMode'] as bool?) ?? false,
     );
   }
 }
+
 
 /// Expone los ajustes y sus mutadores a todo el árbol de widgets.
 /// Es un [InheritedWidget] para que cualquier sección pueda leer y cambiar
@@ -63,10 +73,14 @@ class SettingsScope extends InheritedWidget {
   final Color seedColor;
   final bool amoled;
   final bool useSystemColor;
+
+  /// [EXPERIMENTAL] interruptor del modo "Liquid Glass".
+  final bool glassMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<Color> onSeedColorChanged;
   final ValueChanged<bool> onAmoledChanged;
   final ValueChanged<bool> onUseSystemColorChanged;
+  final ValueChanged<bool>? onGlassModeChanged;
 
   const SettingsScope({
     super.key,
@@ -74,10 +88,12 @@ class SettingsScope extends InheritedWidget {
     required this.seedColor,
     required this.amoled,
     required this.useSystemColor,
+    this.glassMode = false,
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
     required this.onAmoledChanged,
     required this.onUseSystemColorChanged,
+    this.onGlassModeChanged,
     required super.child,
   });
 
@@ -86,6 +102,7 @@ class SettingsScope extends InheritedWidget {
     seedColor: seedColor,
     amoled: amoled,
     useSystemColor: useSystemColor,
+    glassMode: glassMode,
   );
 
   static SettingsScope? maybeOf(BuildContext context) =>
@@ -102,6 +119,7 @@ class SettingsScope extends InheritedWidget {
     return themeMode != oldWidget.themeMode ||
         seedColor != oldWidget.seedColor ||
         amoled != oldWidget.amoled ||
-        useSystemColor != oldWidget.useSystemColor;
+        useSystemColor != oldWidget.useSystemColor ||
+        glassMode != oldWidget.glassMode;
   }
 }

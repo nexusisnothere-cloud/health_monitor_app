@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_data_connect/firebase_data_connect.dart' as dc;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:pedometer/pedometer.dart';
 
 import '../core/app_config.dart';
@@ -28,6 +29,11 @@ class MetricsService extends ChangeNotifier {
   static const String _keyWeeklyAnnounced = 'goal_announced_weekly';
   static const String _keyMonthlyAnnounced = 'goal_announced_monthly';
 
+  /// Copia local de las metas, aislada por cuenta. Es la autoridad cuando un
+  /// perfil antiguo (local o de Firestore) intenta revertirlas.
+  static const String _keyGoals = 'saved_goals_json';
+
+
   UserProfile profile = UserProfile.empty;
   DailyMetrics today = DailyMetrics.empty(DateTime.now());
   List<DailyMetrics> history = <DailyMetrics>[];
@@ -37,6 +43,24 @@ class MetricsService extends ChangeNotifier {
   String? _uid;
   StreamSubscription<StepCount>? _stepSubscription;
   int? _bootBaseline;
+
+  // ── Optimización y cambio de día ──────────────────────────────────────────
+  // El podómetro emite decenas de eventos por minuto. Aplicar cada evento
+  // guardaba en disco, refrescaba los widgets del launcher y reconstruía toda
+  // la interfaz: de ahí la lentitud en animaciones. Ahora los eventos se
+  // agrupan (_pendingBootSteps + _pedometerThrottle) y los widgets del
+  // launcher se refrescan como máximo cada 10 segundos.
+  int? _pendingBootSteps;
+  Timer? _pedometerThrottle;
+  DateTime _lastPedometerApply = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? _lastWidgetSync;
+
+  /// Temporizador que dispara el corte a medianoche en la zona horaria del
+  /// dispositivo (CDMX para la usuaria). Sin esto, la app abierta después de
+  /// medianoche seguía sumando pasos y horas de sueño al día anterior.
+  Timer? _midnightTimer;
+  AppLifecycleListener? _lifecycleListener;
+
 
   /// Clave de almacenamiento aislada por cuenta: cada usuario del
   /// dispositivo guarda y lee solamente sus propias métricas.
@@ -64,6 +88,10 @@ class MetricsService extends ChangeNotifier {
         ? await SessionStore.sessionId()
         : newProfile.uid;
 
+    // Las metas guardadas a mano por la persona son la autoridad: un perfil
+    // snapshots antiguo (local o de Firestore) no debe revertirlas.
+    await _applyLocalGoals();
+
     final rawHistory = await SessionStore.loadList(
       _scoped(AppConfig.keyHistoryJson),
     );
@@ -86,7 +114,24 @@ class MetricsService extends ChangeNotifier {
     await _syncWidgets();
     await _loadRemoteHistory();
     _listenPedometer();
+    _startDayRollover();
   }
+
+  /// Fusiona en el perfil las metas almacenadas bajo la clave de la cuenta.
+  Future<void> _applyLocalGoals() async {
+    try {
+      final raw = await SessionStore.loadMap(_scoped(_keyGoals));
+      if (raw == null) return;
+      profile = profile.copyWith(
+        dailyGoal: (raw['dailyGoal'] as num?)?.toInt(),
+        weeklyGoal: (raw['weeklyGoal'] as num?)?.toInt(),
+        monthlyGoal: (raw['monthlyGoal'] as num?)?.toInt(),
+      );
+    } catch (error) {
+      debugPrint('Metas: copia local ilegible: $error');
+    }
+  }
+
 
   /// Conserva las metas ya configuradas frente a instantáneas antiguas.
   ///
@@ -121,11 +166,14 @@ class MetricsService extends ChangeNotifier {
   /// El podómetro del sistema reporta pasos desde el arranque. Guardamos
   /// una línea base del día para que una cuenta nueva empiece en 0 y el
   /// widget se actualice en tiempo real conforme caminas.
+  ///
+  /// Los eventos llegan en ráfagas: se agrupan y se procesan como máximo
+  /// uno cada 1.2 s para no congelar las animaciones de la interfaz.
   void _listenPedometer() {
     _stepSubscription?.cancel();
     _stepSubscription = Pedometer.stepCountStream.listen(
       (event) {
-        unawaited(_applyBootSteps(event.steps));
+        _queueBootSteps(event.steps);
       },
       onError: (Object error) {
         debugPrint('Podómetro no disponible: $error');
@@ -133,7 +181,33 @@ class MetricsService extends ChangeNotifier {
     );
   }
 
+  void _queueBootSteps(int bootSteps) {
+    _pendingBootSteps = bootSteps;
+    final since = DateTime.now().difference(_lastPedometerApply);
+    if (since >= const Duration(milliseconds: 1200)) {
+      _flushPendingSteps();
+    } else {
+      _pedometerThrottle ??= Timer(
+        const Duration(milliseconds: 1200),
+        _flushPendingSteps,
+      );
+    }
+  }
+
+  void _flushPendingSteps() {
+    final steps = _pendingBootSteps;
+    _pedometerThrottle?.cancel();
+    _pedometerThrottle = null;
+    if (steps == null) return;
+    _pendingBootSteps = null;
+    _lastPedometerApply = DateTime.now();
+    unawaited(_applyBootSteps(steps));
+  }
+
   Future<void> _applyBootSteps(int bootSteps) async {
+    // Si cruzamos medianoche con el teléfono en el bolsillo, el conteo debe
+    // pertenecer al día nuevo y no al que teníamos en memoria.
+    await ensureFreshDay();
     final key = _scoped('step_baseline_${today.id}');
     final stored = await SessionStore.loadString(key);
     var baseline = int.tryParse(stored ?? '');
@@ -147,6 +221,51 @@ class MetricsService extends ChangeNotifier {
     await setSteps(steps);
   }
 
+  // ── CORTE A MEDIANOCHE (hora local, p. ej. CDMX) ─────────────────────────
+  // Programa el reinicio del día justo después de la medianoche local y lo
+  // revalida cada vez que la app vuelve al frente. Reinicia pasos, agua,
+  // calorías, minutos activos y la línea base del podómetro, de modo que las
+  // horas de sueño y la actividad vuelvan a contarse desde cero.
+
+  void _startDayRollover() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day)
+        .add(const Duration(days: 1));
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 2),
+      () {
+        unawaited(ensureFreshDay());
+        _startDayRollover();
+      },
+    );
+    _lifecycleListener ??= AppLifecycleListener(
+      onResume: () => unawaited(ensureFreshDay()),
+    );
+  }
+
+  /// Si el calendario local cambió (medianoche CDMX), abre el día nuevo.
+  Future<void> ensureFreshDay() async {
+    if (!isLoaded) return;
+    if (DailyMetrics.dayOnly(DateTime.now()) == today.date) return;
+    _bootBaseline = null;
+    today = DailyMetrics.empty(DateTime.now());
+    hasSensorReading = false;
+    try {
+      await SessionStore.saveMap(
+        _scoped(AppConfig.keyTodayJson),
+        today.toMap(),
+      );
+      await _resetAnnouncementsSafe();
+      _lastWidgetSync = DateTime.now();
+      await _syncWidgetsSafe();
+    } catch (error) {
+      debugPrint('Cambio de día: $error');
+    }
+    notifyListeners();
+  }
+
+
   /// Reinicia todo a cero (cuenta nueva o cierre de sesión).
   Future<void> resetAll() async {
     profile = UserProfile.empty;
@@ -156,12 +275,21 @@ class MetricsService extends ChangeNotifier {
     isLoaded = false;
     final scopedToday = _scoped(AppConfig.keyTodayJson);
     final scopedHistory = _scoped(AppConfig.keyHistoryJson);
+    final scopedGoals = _scoped(_keyGoals);
     _uid = null;
     _bootBaseline = null;
+    _midnightTimer?.cancel();
+    _midnightTimer = null;
+    _pedometerThrottle?.cancel();
+    _pedometerThrottle = null;
+    _pendingBootSteps = null;
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     await _stepSubscription?.cancel();
     _stepSubscription = null;
     await SessionStore.saveList(scopedHistory, const []);
     await SessionStore.saveMap(scopedToday, today.toMap());
+    await SessionStore.remove(scopedGoals);
     await WidgetService.resetWidgets();
     notifyListeners();
   }
@@ -210,6 +338,13 @@ class MetricsService extends ChangeNotifier {
     );
     try {
       await SessionStore.saveProfile(profile);
+      // Instantánea propia de metas: ni un perfil antiguo de Firestore ni una
+      // pantalla que guarde una copia vieja podrá revertirlas (bug v8).
+      await SessionStore.saveMap(_scoped(_keyGoals), {
+        'dailyGoal': profile.dailyGoal,
+        'weeklyGoal': profile.weeklyGoal,
+        'monthlyGoal': profile.monthlyGoal,
+      });
     } catch (error) {
       debugPrint('Metas: no se pudo escribir la copia local: $error');
       profile = previous;
@@ -258,10 +393,22 @@ class MetricsService extends ChangeNotifier {
 
     await SessionStore.saveMap(_scoped(AppConfig.keyTodayJson), today.toMap());
     await SessionStore.saveList(_scoped(AppConfig.keyHistoryJson), _asMaps());
-    await _syncWidgets();
+    await _syncWidgetsThrottled();
     notifyListeners();
     await _evaluateGoals();
     unawaited(_pushRemote(updated));
+  }
+
+  /// Refresca los widgets del launcher como máximo cada 10 segundos: cada
+  /// escritura en el launcher era parte de la lentitud reportada.
+  Future<void> _syncWidgetsThrottled() async {
+    final now = DateTime.now();
+    final last = _lastWidgetSync;
+    if (last != null && now.difference(last) < const Duration(seconds: 10)) {
+      return;
+    }
+    _lastWidgetSync = now;
+    await _syncWidgetsSafe();
   }
 
   List<Map<String, dynamic>> _asMaps() =>
@@ -414,43 +561,62 @@ class MetricsService extends ChangeNotifier {
   }
 
   /// Trae el historial guardado en la nube cuando existe sesión.
+  ///
+  /// Menos latencia: primero se pinta lo que ya hay en la caché local de
+  /// Firestore (instantáneo) y después se refina con el servidor en segundo
+  /// plano. Antes la pantalla esperaba la ida y vuelta de red completa.
   Future<void> _loadRemoteHistory() async {
     final uid = _uid ?? FirebaseService.currentUser?.uid;
     if (uid == null || !FirebaseService.isReady) return;
-    try {
-      final snapshot = await FirebaseFirestore.instance
+
+    Future<QuerySnapshot<Map<String, dynamic>>> fetch(Source source) {
+      return FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .collection('healthSamples')
           .orderBy('date', descending: true)
           .limit(30)
-          .get();
-      if (snapshot.docs.isEmpty) return;
-      final remote = snapshot.docs
-          .map((doc) => DailyMetrics.fromMap(doc.data()))
-          .toList();
-      final merged = <String, DailyMetrics>{
-        for (final item in history) item.id: item,
-        for (final item in remote) item.id: item,
-      };
-      history = merged.values.toList()
-        ..sort((a, b) => a.date.compareTo(b.date));
-      final todayId = DailyMetrics.dayOnly(DateTime.now()).toIso8601String();
-      final match = history.where(
-        (item) => item.date.toIso8601String() == todayId,
-      );
-      if (match.isNotEmpty && match.first.steps > today.steps) {
-        today = match.first;
-      }
-      await SessionStore.saveList(
-        _scoped(AppConfig.keyHistoryJson),
-        _asMaps(),
-      );
-      await _syncWidgets();
-      notifyListeners();
+          .get(GetOptions(source: source));
+    }
+
+    try {
+      await _mergeRemoteHistory(await fetch(Source.cache));
+    } catch (error) {
+      debugPrint('Historial en caché no disponible: $error');
+    }
+    try {
+      await _mergeRemoteHistory(await fetch(Source.server));
     } catch (error) {
       debugPrint('Historial remoto no disponible: $error');
     }
+  }
+
+  Future<void> _mergeRemoteHistory(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) async {
+    if (snapshot.docs.isEmpty) return;
+    final remote = snapshot.docs
+        .map((doc) => DailyMetrics.fromMap(doc.data()))
+        .toList();
+    final merged = <String, DailyMetrics>{
+      for (final item in history) item.id: item,
+      for (final item in remote) item.id: item,
+    };
+    history = merged.values.toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final todayId = DailyMetrics.dayOnly(DateTime.now()).toIso8601String();
+    final match = history.where(
+      (item) => item.date.toIso8601String() == todayId,
+    );
+    if (match.isNotEmpty && match.first.steps > today.steps) {
+      today = match.first;
+    }
+    await SessionStore.saveList(
+      _scoped(AppConfig.keyHistoryJson),
+      _asMaps(),
+    );
+    await _syncWidgets();
+    notifyListeners();
   }
 }
 

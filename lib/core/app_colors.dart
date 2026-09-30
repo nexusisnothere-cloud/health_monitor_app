@@ -27,16 +27,23 @@ class AppColors {
   static const Color sleepRem = Color(0xFF5C6BC0);
   static const Color sleepAwake = Color(0xFFBDBDBD);
 
-  /// Opciones que la persona puede elegir en "Personalización".
+  /// Opciones que la persona puede elegir en "Personalización". Paleta
+  /// extendida en v9: 12 colores con nombre propio, más el selector libre.
   static const List<Color> seedChoices = [
-    Color(0xFF00696B),
-    maleAccent,
-    femaleAccent,
-    seniorAccent,
-    Color(0xFF2E7D32),
-    Color(0xFFEF6C00),
-    Color(0xFFC62828),
-    Color(0xFF4527A0),
+    Color(0xFF00696B), // Verde menta
+    maleAccent, //        Azul océano
+    femaleAccent, //      Rosa magenta
+    seniorAccent, //      Terracota
+    Color(0xFF2E7D32), // Verde bosque
+    Color(0xFFEF6C00), // Naranja
+    Color(0xFFC62828), // Rojo
+    Color(0xFF4527A0), // Uva
+    Color(0xFF00838F), // Aguamarina
+    Color(0xFF303F9F), // Añil
+    Color(0xFFAD1457), // Granate
+    Color(0xFF558B2F), // Oliva
+    Color(0xFFF9A825), // Oro
+    Color(0xFF455A64), // Pizarra
   ];
 
   /// Acento según el perfil de la persona usuaria. La regla de 50+ se
@@ -46,15 +53,23 @@ class AppColors {
     return isFemale ? femaleAccent : maleAccent;
   }
 
-  static String nameOf(Color color) {
-    if (color == seed) return 'Verde menta';
-    if (color == maleAccent) return 'Azul océano';
-    if (color == femaleAccent) return 'Rosa magenta';
-    if (color == seniorAccent) return 'Terracota';
-    if (color == success) return 'Verde bosque';
-    if (color == warning) return 'Naranja';
-    if (color == danger) return 'Rojo';
-    if (color == seedChoices.last) return 'Uva';
-    return 'Color personalizado';
-  }
+  static const Map<int, String> _names = {
+    0xFF00696B: 'Verde menta',
+    0xFF00629E: 'Azul océano',
+    0xFFB3245C: 'Rosa magenta',
+    0xFF7A4F2B: 'Terracota',
+    0xFF2E7D32: 'Verde bosque',
+    0xFFEF6C00: 'Naranja',
+    0xFFC62828: 'Rojo',
+    0xFF4527A0: 'Uva',
+    0xFF00838F: 'Aguamarina',
+    0xFF303F9F: 'Añil',
+    0xFFAD1457: 'Granate',
+    0xFF558B2F: 'Oliva',
+    0xFFF9A825: 'Oro',
+    0xFF455A64: 'Pizarra',
+  };
+
+  static String nameOf(Color color) =>
+      _names[color.toARGB32()] ?? 'Color personalizado';
 }

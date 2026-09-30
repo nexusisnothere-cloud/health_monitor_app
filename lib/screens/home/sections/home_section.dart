@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/motion.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/metrics_service.dart';
+import '../../../state/settings_scope.dart';
+import '../../../widgets/coach_card.dart';
 import '../../../widgets/expressive_field.dart';
+import '../../../widgets/glass_surface.dart';
 import '../../../widgets/stat_tile.dart';
 
 /// Pantalla de inicio: resumen del día con contadores en cero para cuentas
@@ -19,6 +22,9 @@ class HomeSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context).textTheme;
     final accent = profile.accent;
+    // Modo experimental Liquid Glass: solo afecta al color de fondo; apagado
+    // no añade ningún desenfoque ni coste de GPU.
+    final glass = SettingsScope.maybeOf(context)?.glassMode ?? false;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -44,6 +50,7 @@ class HomeSection extends StatelessWidget {
             steps: metrics.today.steps,
             goal: metrics.dailyGoal,
             accent: accent,
+            glass: glass,
           ),
         ),
         const SizedBox(height: 16),
@@ -58,6 +65,7 @@ class HomeSection extends StatelessWidget {
                   value: metrics.today.steps,
                   color: accent,
                   caption: 'Meta: ${metrics.dailyGoal}',
+                  glass: glass,
                 ),
               ),
               const SizedBox(width: 12),
@@ -68,11 +76,14 @@ class HomeSection extends StatelessWidget {
                   value: metrics.today.calories,
                   color: Colors.deepOrange,
                   caption: 'Estimadas',
+                  glass: glass,
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const CoachCard(),
         const SizedBox(height: 12),
         RevealIn(
           index: 4,
@@ -151,11 +162,15 @@ class _ProgressCard extends StatelessWidget {
     required this.steps,
     required this.goal,
     required this.accent,
+    this.glass = false,
   });
 
   final int steps;
   final int goal;
   final Color accent;
+
+  /// Modo experimental Liquid Glass.
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -163,10 +178,10 @@ class _ProgressCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final progress = goal <= 0 ? 0.0 : (steps / goal).clamp(0.0, 1.0);
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
+        color: glass ? Colors.transparent : scheme.primaryContainer,
         borderRadius: AppThemeRadius.large,
       ),
       child: Row(
@@ -174,29 +189,35 @@ class _ProgressCard extends StatelessWidget {
           SizedBox(
             width: 96,
             height: 96,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: progress),
-              duration: Motion.extraLong,
-              curve: Motion.emphasizedDecelerate,
-              builder: (context, animated, _) => Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 96,
-                    height: 96,
-                    child: CircularProgressIndicator(
-                      value: animated,
-                      strokeWidth: 10,
-                      backgroundColor: scheme.surface.withValues(alpha: 0.6),
-                      valueColor: AlwaysStoppedAnimation<Color>(accent),
+            child: RepaintBoundary(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: progress),
+                duration: Motion.extraLong,
+                curve: Motion.emphasizedDecelerate,
+                builder: (context, animated, _) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      height: 96,
+                      child: CircularProgressIndicator(
+                        value: animated,
+                        strokeWidth: 10,
+                        backgroundColor: scheme.surface.withValues(alpha: 0.6),
+                        valueColor: AlwaysStoppedAnimation<Color>(accent),
+                      ),
                     ),
-                  ),
-                  AnimatedCount(
-                    (animated * 100).round(),
-                    suffix: '%',
-                    style: theme.titleLarge,
-                  ),
-                ],
+                    // El porcentaje muestra el valor REAL, no el valor
+                    // intermedio de la animación. Antes el número subía desde
+                    // 0 en cada evento del podómetro y por eso el % "mentía"
+                    // o se quedaba bajo aunque ya hubieras avanzado.
+                    AnimatedCount(
+                      (progress * 100).round(),
+                      suffix: '%',
+                      style: theme.titleLarge,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -221,6 +242,12 @@ class _ProgressCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    return GlassSurface(
+      enabled: glass,
+      borderRadius: AppThemeRadius.large,
+      child: card,
     );
   }
 }

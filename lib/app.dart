@@ -15,8 +15,10 @@ import 'models/user_profile.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/home/home_module.dart';
 import 'services/background_service.dart';
+import 'services/health_coach_service.dart';
 import 'services/metrics_service.dart';
 import 'services/notification_service.dart';
+import 'services/reminder_service.dart';
 import 'services/session_store.dart';
 import 'state/settings_scope.dart';
 import 'system_permission_service.dart';
@@ -42,6 +44,7 @@ Future<void> main() async {
   // Arranques que no deben bloquear el primer frame.
   unawaited(FirebaseService.ensureInitialized());
   unawaited(WidgetService.initializeInteractivity());
+  unawaited(HealthCoachService.warmUp());
 
   runApp(const HealthMonitorApp());
 }
@@ -102,6 +105,13 @@ class _HealthMonitorAppState extends State<HealthMonitorApp> {
     unawaited(_persist(updated));
   }
 
+  /// Modo experimental Liquid Glass (v9).
+  void _updateGlassMode(bool value) {
+    final updated = _settings.copyWith(glassMode: value);
+    setState(() => _settings = updated);
+    unawaited(_persist(updated));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_settingsLoaded) {
@@ -116,12 +126,14 @@ class _HealthMonitorAppState extends State<HealthMonitorApp> {
           seedColor: _settings.seedColor,
           amoled: _settings.amoled,
           useSystemColor: _settings.useSystemColor,
+          glassMode: _settings.glassMode,
           onThemeModeChanged: _updateThemeMode,
           onSeedColorChanged: _updateSeedColor,
           onAmoledChanged: _updateAmoled,
           onUseSystemColorChanged: _updateUseSystemColor,
+          onGlassModeChanged: _updateGlassMode,
           child: MaterialApp(
-            title: 'Health Monitor',
+            title: 'Vitals',
             debugShowCheckedModeBanner: false,
             themeMode: _settings.themeMode,
             theme: AppTheme.light(
@@ -201,7 +213,13 @@ class _AuthGateState extends State<AuthGate> {
   /// seguimiento en segundo plano con los sensores de podómetro.
   Future<void> _startBackgroundTracking(UserProfile profile) async {
     await SystemPermissionService.requestSensorPermissions();
-    await NotificationService.requestPermission();
+    final allowed = await NotificationService.requestPermission();
+    if (allowed) {
+      // Con el permiso concedido, (re)programa los recordatorios diarios:
+      // así también se recuperan tras reiniciar el teléfono o cancelar la
+      // alarma desde el sistema.
+      await ReminderService.syncAll();
+    }
     await BackgroundService.enableWithoutRestrictions(
       dailyGoal: profile.dailyGoal,
       weeklyGoal: profile.weeklyGoal,

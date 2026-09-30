@@ -47,6 +47,42 @@ class NotificationService {
     }
   }
 
+  /// Programa un recordatorio diario a las [hour]:[minute] (hora local del
+  /// teléfono, p. ej. CDMX). El mismo [id] reprograma el mismo aviso.
+  /// Devuelve false si Android no tiene el permiso de notificaciones.
+  static Future<bool> scheduleDailyReminder({
+    required int id,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+  }) async {
+    if (!isSupported) return false;
+    try {
+      await _channel.invokeMethod<void>('scheduleDailyReminder', {
+        'id': id,
+        'hour': hour,
+        'minute': minute,
+        'title': title,
+        'body': body,
+      });
+      return true;
+    } catch (error) {
+      debugPrint('Notificaciones: no se pudo programar el recordatorio: $error');
+      return false;
+    }
+  }
+
+  /// Cancela el recordatorio con ese [id].
+  static Future<void> cancelDailyReminder(int id) async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod<void>('cancelDailyReminder', {'id': id});
+    } catch (error) {
+      debugPrint('Notificaciones: no se pudo cancelar: $error');
+    }
+  }
+
   /// Mensaje de enhorabuena según el periodo alcanzado.
   static String congratulationsBody({
     required String period,

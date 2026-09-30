@@ -122,6 +122,34 @@ class SessionStore {
     return prefs?.getString(key);
   }
 
+  /// Borra una clave concreta (p. ej. la copia local de metas al cerrar
+  /// sesión o cambiar de cuenta).
+  static Future<void> remove(String key) async {
+    final prefs = await _prefs();
+    await prefs?.remove(key);
+  }
+
+  /// Preferencias simples para ajustes de la app (recordatorios, flags).
+  static Future<bool?> loadBool(String key) async {
+    final prefs = await _prefs();
+    return prefs?.getBool(key);
+  }
+
+  static Future<void> saveBool(String key, bool value) async {
+    final prefs = await _prefs();
+    await prefs?.setBool(key, value);
+  }
+
+  static Future<int?> loadInt(String key) async {
+    final prefs = await _prefs();
+    return prefs?.getInt(key);
+  }
+
+  static Future<void> saveInt(String key, int value) async {
+    final prefs = await _prefs();
+    await prefs?.setInt(key, value);
+  }
+
   /// Cierra la cuenta en este dispositivo. Deja la app lista para un
   /// registro nuevo con todos los contadores en cero.
   static Future<void> clear() async {

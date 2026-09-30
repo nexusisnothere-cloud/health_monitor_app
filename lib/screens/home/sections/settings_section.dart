@@ -6,8 +6,10 @@ import '../../../core/motion.dart';
 import '../../../models/user_profile.dart';
 import '../../../state/settings_scope.dart';
 import '../../../system_permission_service.dart';
+import '../../../widgets/coach_api_key_field.dart';
 import '../../../widgets/expressive_field.dart';
 import '../../../widgets/google_fit_panel.dart';
+import '../../../widgets/reminder_settings.dart';
 
 /// Personalización visual, permisos de Android y cierre de sesión.
 class SettingsSection extends StatelessWidget {
@@ -47,6 +49,14 @@ class SettingsSection extends StatelessWidget {
           title: const Text('Negro AMOLED'),
           value: settings.amoled,
           onChanged: settings.onAmoledChanged,
+        ),
+        SwitchListTile(
+          title: const Text('Liquid Glass'),
+          subtitle: const Text(
+            'Experimental: tarjetas translúcidas con desenfoque',
+          ),
+          value: settings.glassMode,
+          onChanged: settings.onGlassModeChanged,
         ),
         const SizedBox(height: 8),
         Text('Tema', style: theme.titleMedium),
@@ -88,6 +98,16 @@ class SettingsSection extends StatelessWidget {
               ),
           ],
         ),
+        const SizedBox(height: 24),
+        SectionHeader(
+          title: 'Recordatorios',
+          subtitle: 'Avisos diarios aunque la app esté cerrada',
+          icon: Icons.notifications_active_rounded,
+        ),
+        const SizedBox(height: 8),
+        const ReminderSettings(),
+        const SizedBox(height: 24),
+        const CoachApiKeyField(),
         const SizedBox(height: 24),
         SectionHeader(
           title: 'Salud conectada',
