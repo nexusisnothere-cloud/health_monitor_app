@@ -160,6 +160,32 @@ void main() {
       expect(find.byType(BackdropFilter), findsOneWidget);
     });
 
+    testWidgets('el fondo glass no invade el margen de la tarjeta', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const SurfaceCard(
+            margin: EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.all(16),
+            child: SizedBox(height: 50, child: Text('Tarjeta')),
+          ),
+          glass: true,
+        ),
+      );
+
+      // El fondo translúcido (DecoratedBox con gradiente) debe medir solo la
+      // tarjeta: 50 de contenido + 32 de padding, nunca + 24 del margen.
+      final background = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).gradient != null,
+      );
+      expect(background, findsOneWidget);
+      expect(tester.getSize(background).height, 82);
+    });
+
     testWidgets('el interruptor de Ajustes refleja el modo activo', (
       tester,
     ) async {

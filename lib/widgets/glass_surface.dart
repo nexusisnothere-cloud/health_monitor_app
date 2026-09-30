@@ -110,7 +110,6 @@ class SurfaceCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final glass = forceGlass ?? glassModeOn(context);
     final card = Container(
-      margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: glass
@@ -119,15 +118,20 @@ class SurfaceCard extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: glass ? null : shadows,
       ),
-      // Material transparente: los SwitchListTile/ListTile de dentro pintan su
-      // tinta sobre este Material, y así se ve aunque la tarjeta tenga fondo
-      // (sin esto Flutter lanza "ink splashes may be invisible").
+      // Material transparente: los SwitchListTile/ListTile de dentro pintan
+      // su tinta sobre este Material, y así se ve aunque la tarjeta tenga
+      // fondo (sin esto Flutter lanza "ink splashes may be invisible").
       child: Material(type: MaterialType.transparency, child: child),
     );
-    return GlassSurface(
+    final surface = GlassSurface(
       enabled: glass,
       borderRadius: borderRadius,
       child: card,
     );
+    // El margin va FUERA del glass: si quedara dentro, el ClipRRect pintaría
+    // el fondo translúcido también sobre él y las tarjetas quedarían
+    // separadas por una franja difuminada.
+    if (margin == null) return surface;
+    return Padding(padding: margin!, child: surface);
   }
 }
