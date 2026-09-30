@@ -1,7 +1,7 @@
 name: vitals
 description: "Vitals: monitor de salud con Material 3 Expressive para Android 16 (API 36)."
 publish_to: 'none'
-version: 0.0.9+9
+version: 0.0.10+10
 
 environment:
   sdk: ^3.13.3
