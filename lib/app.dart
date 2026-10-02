@@ -20,6 +20,7 @@ import 'services/metrics_service.dart';
 import 'services/notification_service.dart';
 import 'services/reminder_service.dart';
 import 'services/session_store.dart';
+import 'services/update_service.dart';
 import 'state/settings_scope.dart';
 import 'system_permission_service.dart';
 import 'theme/app_theme.dart';
@@ -45,6 +46,8 @@ Future<void> main() async {
   unawaited(FirebaseService.ensureInitialized());
   unawaited(WidgetService.initializeInteractivity());
   unawaited(HealthCoachService.warmUp());
+  // Las marcas de "ya anunciado" se cargan antes del primer chequeo.
+  unawaited(UpdateService.ensureLoaded());
 
   runApp(const HealthMonitorApp());
 }
@@ -166,6 +169,7 @@ class _AppSplash extends StatelessWidget {
     );
   }
 }
+
 /// =====================================================================
 /// PUERTA DE AUTENTICACIÓN (SESIÓN PERSISTENTE)
 /// Si la persona ya se registró una vez, entra directo al Home sin volver

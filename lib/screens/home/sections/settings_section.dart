@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../battery_optimization_service.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/app_config.dart';
 import '../../../core/motion.dart';
 import '../../../models/user_profile.dart';
 import '../../../state/settings_scope.dart';
@@ -19,10 +20,14 @@ class SettingsSection extends StatelessWidget {
     super.key,
     required this.profile,
     required this.onSignOut,
+    this.onCheckUpdates,
   });
 
   final UserProfile profile;
   final VoidCallback onSignOut;
+
+  /// Consulta manual de la ultima version publicada. Lo provee HomeModule.
+  final Future<void> Function()? onCheckUpdates;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +118,20 @@ class SettingsSection extends StatelessWidget {
         const GoogleFitPanel(),
         const SizedBox(height: 24),
         SectionHeader(
+          title: 'Actualizaciones',
+          subtitle: 'Avisamos cuando hay una version nueva publicada',
+          icon: Icons.system_update_rounded,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: onCheckUpdates ?? () {},
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Buscar actualizaciones'),
+        ),
+        const SizedBox(height: 8),
+        Text(_updateSourceLabel(), style: theme.bodyMedium),
+        const SizedBox(height: 24),
+        SectionHeader(
           title: 'Permisos y segundo plano',
           subtitle: 'Se piden con el administrador de permisos de Android',
           icon: Icons.security_rounded,
@@ -134,10 +153,7 @@ class SettingsSection extends StatelessWidget {
           child: const Text('Batería: pasar a sin restricciones'),
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: onSignOut,
-          child: const Text('Cerrar sesión'),
-        ),
+        FilledButton(onPressed: onSignOut, child: const Text('Cerrar sesión')),
         const SizedBox(height: 8),
         Text(
           'Al cerrar sesión los contadores vuelven a 0 y tendrás que '
@@ -148,6 +164,18 @@ class SettingsSection extends StatelessWidget {
         const _AppInfoTile(),
       ],
     );
+  }
+
+  /// Explica de donde salen las versiones, segun la configuracion actual.
+  String _updateSourceLabel() {
+    if (AppConfig.githubConfigured) {
+      return 'Las versiones se consultan en '
+          '${AppConfig.githubOwner}/${AppConfig.githubRepo} (GitHub Releases).';
+    }
+    return 'Las versiones se consultan en Firestore '
+        '(${AppConfig.updatesCollection}/${AppConfig.updatesDocId}). '
+        'Para leerlas de GitHub, completa githubOwner y githubRepo en '
+        'AppConfig.';
   }
 }
 
@@ -174,10 +202,7 @@ class _AppInfoTile extends StatelessWidget {
               const Icon(Icons.health_and_safety_rounded, size: 28),
               const SizedBox(height: 6),
               Text('Vitals', style: theme.titleSmall),
-              Text(
-                'Versión $version',
-                style: theme.bodySmall,
-              ),
+              Text('Versión $version', style: theme.bodySmall),
             ],
           ),
         );

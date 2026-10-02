@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/motion.dart';
 import '../../models/user_profile.dart';
 import '../../services/metrics_service.dart';
+import '../../services/update_service.dart';
 import '../../widgets/pill_nav_bar.dart';
+import '../../widgets/update_notice.dart';
 import 'sections/activity_section.dart';
 import 'sections/health_section.dart';
 import 'sections/home_section.dart';
@@ -27,6 +31,7 @@ class HomeModule extends StatefulWidget {
 
 class _HomeModuleState extends State<HomeModule> {
   int _index = 0;
+  UpdateCheck? _check;
 
   static const List<PillDestination> _destinations = [
     PillDestination(icon: Icons.home_rounded, label: 'Inicio'),
@@ -41,6 +46,7 @@ class _HomeModuleState extends State<HomeModule> {
   void initState() {
     super.initState();
     MetricsService.instance.addListener(_onMetricsChanged);
+    unawaited(_checkForUpdates());
   }
 
   @override
@@ -59,39 +65,89 @@ class _HomeModuleState extends State<HomeModule> {
   /// actualiza al guardar cambios (por ejemplo, una meta nueva); la propiedad
   /// [profile] del widget es la instantánea con la que arrancó la app y, si se
   /// usara, devolvería las metas antiguas y parecería que "se revierten".
-  UserProfile get _profile =>
-      MetricsService.instance.isLoaded
-          ? MetricsService.instance.profile
-          : (widget.profile ?? MetricsService.instance.profile);
+  UserProfile get _profile => MetricsService.instance.isLoaded
+      ? MetricsService.instance.profile
+      : (widget.profile ?? MetricsService.instance.profile);
 
   void _onSignOut() {
     widget.onSignOut?.call();
   }
 
+  /// Chequeo automatico al entrar en la pantalla principal.
+  ///
+  /// Respeta el intervalo de [AppConfig.updateCheckIntervalHours], avisa por
+  /// notificacion del sistema una vez por version y deja el resultado en
+  /// [_check] para que la banda de aviso pueda mostrarse.
+  Future<void> _checkForUpdates() async {
+    if (!await UpdateService.shouldCheck()) return;
+    final result = await UpdateService.check();
+    if (!mounted) return;
+    setState(() => _check = result);
+    await notifyAboutUpdate(result);
+  }
+
+  /// Chequeo manual desde Ajustes: siempre consulta las fuentes.
+  Future<void> _onCheckUpdates() async {
+    final result = await UpdateService.check(force: true);
+    if (!mounted) return;
+    setState(() => _check = result);
+
+    final release = result.latest;
+    if (release == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.error ?? 'No se pudo consultar la ultima version.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!result.isUpdateAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Ya tienes la ultima version (v${release.version}).'),
+        ),
+      );
+      return;
+    }
+    await notifyAboutUpdate(result);
+    if (!mounted) return;
+    await showUpdateDialog(context, check: result);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
+    final check = _check;
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: AnimatedSwitcher(
-          duration: Motion.long1,
-          switchInCurve: Motion.emphasizedDecelerate,
-          switchOutCurve: Motion.emphasizedAccelerate,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.02),
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
+        child: Column(
+          children: [
+            if (check != null) UpdateBanner(check: check),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: Motion.long1,
+                switchInCurve: Motion.emphasizedDecelerate,
+                switchOutCurve: Motion.emphasizedAccelerate,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.02),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_index),
+                  child: _buildSection(profile),
+                ),
+              ),
             ),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey<int>(_index),
-            child: _buildSection(profile),
-          ),
+          ],
         ),
       ),
       bottomNavigationBar: PillNavBar(
@@ -113,7 +169,11 @@ class _HomeModuleState extends State<HomeModule> {
       case 4:
         return ProfileSection(profile: profile);
       case 5:
-        return SettingsSection(profile: profile, onSignOut: _onSignOut);
+        return SettingsSection(
+          profile: profile,
+          onSignOut: _onSignOut,
+          onCheckUpdates: _onCheckUpdates,
+        );
       default:
         return HomeSection(profile: profile);
     }

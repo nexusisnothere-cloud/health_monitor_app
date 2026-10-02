@@ -47,6 +47,22 @@ class NotificationService {
     }
   }
 
+  /// Muestra el aviso de que hay una version nueva publicada.
+  static Future<void> showUpdateAvailable({
+    required String version,
+    required String body,
+  }) async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod<void>('showUpdateNotification', {
+        'version': version,
+        'body': body,
+      });
+    } catch (error) {
+      debugPrint('Notificaciones: no se pudo avisar de la version: $error');
+    }
+  }
+
   /// Programa un recordatorio diario a las [hour]:[minute] (hora local del
   /// teléfono, p. ej. CDMX). El mismo [id] reprograma el mismo aviso.
   /// Devuelve false si Android no tiene el permiso de notificaciones.
@@ -68,7 +84,9 @@ class NotificationService {
       });
       return true;
     } catch (error) {
-      debugPrint('Notificaciones: no se pudo programar el recordatorio: $error');
+      debugPrint(
+        'Notificaciones: no se pudo programar el recordatorio: $error',
+      );
       return false;
     }
   }
