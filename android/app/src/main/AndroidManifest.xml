@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Red para Firebase y para consultar la ultima version publicada
+         (GitHub Releases o app_updates/latest en Firestore). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Permite abrir el enlace de descarga de la release en el navegador -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Verificación de identidad con huella dactilar (quick unlock) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -118,6 +123,16 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Abrir la descarga de la actualizacion (url_launcher). Sin esta
+             entrada Android 11+ oculta los navegadores y launchUrl falla. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
         </intent>
     </queries>
 </manifest>
