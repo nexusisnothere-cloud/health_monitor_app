@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../battery_optimization_service.dart';
 import '../../../core/app_colors.dart';
@@ -143,7 +144,44 @@ class SettingsSection extends StatelessWidget {
           'registrarte de nuevo en este dispositivo.',
           style: theme.bodyMedium,
         ),
+        const SizedBox(height: 24),
+        const _AppInfoTile(),
       ],
+    );
+  }
+}
+
+/// Información de la app: lee la versión del paquete compilado
+/// (pubspec.yaml, la misma que el tag de git) en lugar de hardcodearla.
+class _AppInfoTile extends StatelessWidget {
+  const _AppInfoTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        final version = info == null
+            ? '…'
+            : '${info.version}+${info.buildNumber}';
+
+        return Center(
+          child: Column(
+            children: [
+              const Icon(Icons.health_and_safety_rounded, size: 28),
+              const SizedBox(height: 6),
+              Text('Vitals', style: theme.titleSmall),
+              Text(
+                'Versión $version',
+                style: theme.bodySmall,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
