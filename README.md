@@ -162,3 +162,129 @@ service cloud.firestore {
 	}
 }
 ```
+
+## Avisos de actualizacion (GitHub Releases + Firestore)
+
+Cuando se publica una version nueva, la app avisa a las personas usuarias con
+una banda en la pantalla de inicio, un dialogo con "Actualizar" y una
+notificacion del sistema (canal `vitals_updates`).
+
+### Como decide la app que hay version nueva
+
+`lib/services/update_service.dart` compara la version instalada (de
+`pubspec.yaml`, via `package_info_plus`) con la ultima release publicada. Las
+etiquetas se normalizan a semver, asi que los tags cortos del proyecto se
+entienden sin cambiar la convencion:
+
+| Etiqueta     | Se interpreta como |
+|--------------|--------------------|
+| `v10`        | `0.0.10`           |
+| `v9.1`       | `0.9.1`            |
+| `v0.0.11`    | `0.0.11`           |
+| `0.0.11+12`  | `0.0.11`           |
+
+Las partes que falten se rellenan por la izquierda con ceros, porque la
+convencion del repositorio es `vN` en la etiqueta y `0.0.N` en `pubspec.yaml`
+(`v8` -> `0.0.8`, `v9` -> `0.0.9`, `v10` -> `0.0.10`).
+
+Hay dos fuentes, en este orden:
+
+1. **GitHub Releases**: `GET /repos/<owner>/<repo>/releases/latest`.
+   Se activa completando `githubOwner` y `githubRepo` en
+   `lib/core/app_config.dart`.
+2. **Firestore** (respaldo): documento `app_updates/latest` con los campos
+   `version`, `tag_name`, `url`, `notes` y `publishedAt`. Funciona aunque el
+   repositorio sea privado o no haya red.
+
+El chequeo automatico ocurre al entrar a la pantalla principal y respeta un
+intervalo de 6 horas (`AppConfig.updateCheckIntervalHours`). Ademas, Ajustes
+tiene el boton **Buscar actualizaciones**, que fuerza la consulta.
+
+Una version solo se anuncia una vez: "Ahora no" la guarda como descartada y la
+notificacion del sistema se marca como ya enviada, ambas en
+SharedPreferences (`AppConfig.keyUpdateDismissedVersion` y
+`keyUpdateNotifiedVersion`).
+
+### Opcion A: publicar desde GitHub (repo publico)
+
+1. Crea el repositorio y conectalo:
+
+   ```bash
+   git remote add origin https://github.com/<TU_USUARIO>/health_monitor_app.git
+   git push -u origin main --tags
+   ```
+
+2. En `lib/core/app_config.dart`, completa:
+
+   ```dart
+   static const String githubOwner = 'TU_USUARIO';
+   static const String githubRepo = 'health_monitor_app';
+   ```
+
+3. Publica una version:
+
+   ```bash
+   # 1) sube el numero de version en pubspec.yaml, por ejemplo 0.0.11+11
+   # 2) commit y etiqueta
+   git add pubspec.yaml
+   git commit -m "build: v0.0.11"
+   git tag v0.0.11
+   git push origin main --tags
+   ```
+
+   El workflow `.github/workflows/release.yml` crea la release con las notas
+   de los commits y compila el APK. Si el repositorio es publico, no hace
+   falta nada mas: la app ve la release en su proximo chequeo.
+
+### Opcion B: publicar en Firestore (repo privado o sin repo)
+
+Ejecuta el workflow **Publicar version en Firestore** (Actions >
+workflow_dispatch):
+
+| Entrada        | Ejemplo                                        |
+|----------------|------------------------------------------------|
+| `tag`          | `v0.0.11` (obligatoria)                        |
+| `url`          | `https://github.com/.../v0.0.11.apk`           |
+| `notes`        | `Recordatorios de agua corregidos`              |
+
+Necesita dos cosas en el repositorio de GitHub:
+
+- Secreto `FIREBASE_SERVICE_ACCOUNT`: el JSON de una cuenta de servicio con
+  rol de administrador de Firestore.
+- Variable `FIREBASE_PROJECT_ID`: el id del proyecto de Firebase.
+
+O bien escribe el documento a mano desde la consola de Firebase:
+
+```json
+{
+  "version": "v0.0.11",
+  "tag_name": "v0.0.11",
+  "url": "https://github.com/TU_USUARIO/health_monitor_app/releases/tag/v0.0.11",
+  "notes": "Recordatorios de agua corregidos",
+  "publishedAt": 1767322800000
+}
+```
+
+### Reglas de Firestore para `app_updates`
+
+Las personas pueden **leer** el documento de version, pero no escribirlo.
+Anade este bloque a tus reglas:
+
+```text
+match /app_updates/{docId} {
+  allow read: if true;
+  allow write: if false;
+}
+```
+
+El workflow publica con la cuenta de servicio (que ignora las reglas), asi que
+esta regla solo protege el lado de los clientes.
+
+### Nota sobre "rama nueva" y "release"
+
+Un aviso de version se dispara con una **release** (etiqueta `v*`), no con una
+rama de trabajo: `main` cambia continuamente y avisar en cada commit
+saturaria a las personas. La convencion del proyecto ya es por tags (`v6` a
+`v10`), asi que el flujo encaja con lo que haces. Si necesitas algo distinto
+(por ejemplo, avisar cuando una rama `beta` entra en produccion), se cambia el
+disparador del workflow y la clave del documento, no la app.
