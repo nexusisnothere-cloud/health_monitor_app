@@ -12,7 +12,9 @@ import 'package:flutter/services.dart';
 import 'core/app_config.dart';
 import 'firebase_service.dart';
 import 'models/user_profile.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/welcome_screen.dart';
 import 'screens/home/home_module.dart';
 import 'services/background_service.dart';
 import 'services/health_coach_service.dart';
@@ -188,6 +190,29 @@ class _AuthGateState extends State<AuthGate> {
   bool _hasAccount = false;
   UserProfile? _profile;
 
+  /// Destino dentro de la puerta de acceso: bienvenida, registro o login.
+  /// Antes se saltaba directo al registro y no habia forma de entrar a una
+  /// cuenta ya creada desde ese mismo dispositivo.
+  _AuthStage _stage = _AuthStage.welcome;
+
+  /// Como volver al Home una vez autenticado, sea por registro o por login.
+  Future<void> _completeAuth(UserProfile profile) async {
+    await SessionStore.saveProfile(profile);
+    if (profile.uid.isEmpty) {
+      await SessionStore.saveSessionId(
+        'local-${DateTime.now().microsecondsSinceEpoch}',
+      );
+    }
+    await MetricsService.instance.load(profile);
+    await _startBackgroundTracking(profile);
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _hasAccount = true;
+      _stage = _AuthStage.welcome;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -231,22 +256,6 @@ class _AuthGateState extends State<AuthGate> {
     );
   }
 
-  Future<void> _handleRegistered(UserProfile profile) async {
-    await SessionStore.saveProfile(profile);
-    if (profile.uid.isEmpty) {
-      await SessionStore.saveSessionId(
-        'local-${DateTime.now().microsecondsSinceEpoch}',
-      );
-    }
-    await MetricsService.instance.load(profile);
-    await _startBackgroundTracking(profile);
-    if (!mounted) return;
-    setState(() {
-      _profile = profile;
-      _hasAccount = true;
-    });
-  }
-
   Future<void> _handleSignOut() async {
     await BackgroundService.stop();
     await FirebaseService.signOut();
@@ -256,8 +265,12 @@ class _AuthGateState extends State<AuthGate> {
     setState(() {
       _profile = null;
       _hasAccount = false;
+      _stage = _AuthStage.welcome;
     });
   }
+
+  /// Vuelve a la pantalla de bienvenida (Crear cuenta / Ya tengo cuenta).
+  void _goToWelcome() => setState(() => _stage = _AuthStage.welcome);
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +278,21 @@ class _AuthGateState extends State<AuthGate> {
       return const _SessionSplash();
     }
     if (!_hasAccount) {
-      return RegisterScreen(onRegistered: _handleRegistered);
+      return switch (_stage) {
+        _AuthStage.welcome => WelcomeScreen(
+          onLogin: () => setState(() => _stage = _AuthStage.login),
+          onCreateAccount: () => setState(() => _stage = _AuthStage.register),
+        ),
+        _AuthStage.register => RegisterScreen(
+          onRegistered: _completeAuth,
+          onBack: _goToWelcome,
+        ),
+        _AuthStage.login => LoginScreen(
+          onAuthenticated: _completeAuth,
+          onCreateAccount: () => setState(() => _stage = _AuthStage.register),
+          onBack: _goToWelcome,
+        ),
+      };
     }
     return HomeModule(
       key: const ValueKey('home'),
@@ -274,6 +301,9 @@ class _AuthGateState extends State<AuthGate> {
     );
   }
 }
+
+/// Etapas de la puerta de autenticacion.
+enum _AuthStage { welcome, register, login }
 
 /// Pantalla breve mientras se reanuda la sesión guardada.
 class _SessionSplash extends StatelessWidget {
