@@ -20,6 +20,10 @@ import java.util.Calendar
 object VitalsNotifications {
     const val CHANNEL_GOALS = "vitals_goals"
     const val CHANNEL_REMINDERS = "vitals_reminders"
+    const val CHANNEL_UPDATES = "vitals_updates"
+
+    /** Id fijo del aviso de version nueva (reutilizable al actualizar). */
+    const val NOTIFICATION_UPDATE_ID = 6000
 
     private const val PREFS = "vitals_reminders"
     private const val REQUEST_CODE_BASE = 700
@@ -31,6 +35,7 @@ object VitalsNotifications {
         val specs = listOf(
             CHANNEL_GOALS to "Metas cumplidas",
             CHANNEL_REMINDERS to "Recordatorios de salud",
+            CHANNEL_UPDATES to "Actualizaciones de la app",
         )
         for ((id, name) in specs) {
             val channel = NotificationChannel(

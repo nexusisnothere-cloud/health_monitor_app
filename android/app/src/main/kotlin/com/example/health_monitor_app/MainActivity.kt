@@ -56,6 +56,18 @@ class MainActivity : FlutterFragmentActivity() {
                         )
                         result.success(true)
                     }
+                    "showUpdateNotification" -> {
+                        val version = call.argument<String>("version") ?: ""
+                        val body = call.argument<String>("body") ?: ""
+                        VitalsNotifications.show(
+                            this,
+                            VitalsNotifications.NOTIFICATION_UPDATE_ID,
+                            "Nueva version de Vitals: v$version",
+                            body,
+                            VitalsNotifications.CHANNEL_UPDATES,
+                        )
+                        result.success(true)
+                    }
                     "scheduleDailyReminder" -> {
                         val id = call.argument<Int>("id")
                         val hour = call.argument<Int>("hour")
