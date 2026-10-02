@@ -83,6 +83,33 @@ class FirebaseService {
     return FirebaseAuth.instance.signInWithCredential(credential);
   }
 
+  /// Traduce el fallo de Google a un mensaje que diga que hacer.
+  ///
+  /// El codigo 10 (DEVELOPER_ERROR) aparece cuando el paquete o la huella
+  /// con la que se firma el APK no estan dados de alta en Firebase Console.
+  /// Antes se mostraba "revisa tu conexion", que es falso: no es un problema
+  /// de red y reintentar no lo arregla.
+  static String describeGoogleSignInError(Object error) {
+    final text = error.toString();
+
+    // El orden importa: la cancelacion (125) tambien llega envuelta en
+    // sign_in_failed, asi que se descarta antes de interpretar el codigo 10.
+    if (text.contains('125') || text.contains('canceled')) {
+      return 'Se cancelo el acceso con Google.';
+    }
+    if (text.contains('DEVELOPER_ERROR') || text.contains('i8: 10:')) {
+      return 'Esta version de la app no esta registrada en Firebase. '
+          'Hay que anadir su huella SHA-1 en Firebase Console '
+          '(Project settings > Your apps > Android app > '
+          'SHA certificate fingerprints).';
+    }
+    if (text.contains('network') || text.contains('SocketException')) {
+      return 'No hay conexion con Google. Revisa tu internet e intentalo '
+          'de nuevo.';
+    }
+    return 'No se pudo completar el acceso con Google. Intentalo de nuevo.';
+  }
+
   static const String adminEmail = 'vcponcezapata@gmail.com';
 
   static bool isEmailAdmin(String? email) {

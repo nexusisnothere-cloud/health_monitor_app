@@ -146,8 +146,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       widget.onAuthenticated(profile);
     } catch (error) {
+      debugPrint('Acceso con Google fallo: $error');
       if (!mounted) return;
-      setState(() => _error = 'No se pudo completar el acceso con Google.');
+      setState(() => _error = FirebaseService.describeGoogleSignInError(error));
     } finally {
       if (mounted) setState(() => _googleLoading = false);
     }

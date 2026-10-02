@@ -95,7 +95,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      final permissions = await SystemPermissionService.requestSensorPermissions();
+      final permissions =
+          await SystemPermissionService.requestSensorPermissions();
       final pedometerGranted =
           permissions.values.isEmpty || permissions.values.every((ok) => ok);
       final accelGranted =
@@ -137,9 +138,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         apellidoPaterno: _paternalController.text.trim(),
         apellidoMaterno: _maternalController.text.trim(),
         edad: int.parse(_ageController.text.trim()),
-        peso: parseWeightKg(_weightController.text.trim()) ??
+        peso:
+            parseWeightKg(_weightController.text.trim()) ??
             double.parse(_weightController.text.trim()),
-        estatura: parseHeightCm(_heightController.text.trim()) ??
+        estatura:
+            parseHeightCm(_heightController.text.trim()) ??
             double.parse(_heightController.text.trim()),
         alergias: '',
         enfermedadesCronicas: _condition == 'Otra'
@@ -163,7 +166,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       widget.onRegistered(saved);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = 'No se pudo guardar el registro. Inténtalo de nuevo.');
+      setState(
+        () => _error = 'No se pudo guardar el registro. Inténtalo de nuevo.',
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -246,12 +251,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       setState(() => _error = _authMessage(error.code));
     } catch (error) {
-      debugPrint('Registro con Google falló: $error');
+      debugPrint('Registro con Google fallo: $error');
       if (!mounted) return;
-      setState(
-        () => _error =
-            'No se pudo registrar con Google. Revisa tu conexión e inténtalo de nuevo.',
-      );
+      setState(() => _error = FirebaseService.describeGoogleSignInError(error));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -468,8 +470,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                Text('Cuenta (opcional, para sincronizar en la nube)',
-                    style: theme.titleMedium),
+                Text(
+                  'Cuenta (opcional, para sincronizar en la nube)',
+                  style: theme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 ExpressiveField(
                   controller: _emailController,
