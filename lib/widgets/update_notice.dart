@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/motion.dart';
+import '../services/app_updater.dart';
 import '../services/notification_service.dart';
 import '../services/update_service.dart';
 
@@ -18,48 +19,141 @@ Future<void> showUpdateDialog(
 
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (_) => _UpdateDialog(check: check),
+  );
+}
+
+/// Dialogo de la actualizacion: muestra el avance de la descarga y entrega
+/// el APK al instalador de Android cuando termina.
+class _UpdateDialog extends StatefulWidget {
+  const _UpdateDialog({required this.check});
+
+  final UpdateCheck check;
+
+  @override
+  State<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<_UpdateDialog> {
+  UpdateProgress _progress = const UpdateProgress();
+  String? _error;
+
+  AppRelease get _release => widget.check.latest!;
+
+  Future<void> _update() async {
+    setState(() => _error = null);
+
+    final result = await AppUpdater.downloadAndInstall(
+      _release,
+      onProgress: (progress) {
+        if (!mounted) return;
+        setState(() => _progress = progress);
+      },
+    );
+
+    if (!mounted) return;
+    if (!result.ok) {
+      setState(() {
+        _error = result.message;
+        _progress = const UpdateProgress(phase: DownloadPhase.failed);
+      });
+      // Si el problema es el permiso, se ofrecen los ajustes.
+      if (result.message.contains("Falta permitir")) {
+        await AppUpdater.openInstallSettings();
+      }
+      return;
+    }
+
+    // Android ya tiene el APK y muestra su propio dialogo de instalacion.
+    Navigator.of(context).pop();
+  }
+
+  String get _progressLabel => switch (_progress.phase) {
+    DownloadPhase.downloading => "Descargando... ${_progress.percent}%",
+    DownloadPhase.installing => "Preparando la instalacion...",
+    DownloadPhase.done => "Listo",
+    DownloadPhase.failed => _error ?? "No se pudo actualizar.",
+    DownloadPhase.idle => "",
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final release = _release;
+    final theme = Theme.of(context);
+    final working = _progress.isWorking;
+    final downloadable = AppUpdater.canDownload(release);
+
+    return AlertDialog(
       icon: const Icon(Icons.system_update_rounded),
-      title: const Text('Hay una version nueva'),
+      title: const Text("Hay una version nueva"),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Instalada: v${check.currentVersion}',
-            style: Theme.of(dialogContext).textTheme.bodySmall,
+            "Instalada: v${widget.check.currentVersion}",
+            style: theme.textTheme.bodySmall,
           ),
           Text(
-            'Disponible: v${release.version}',
-            style: Theme.of(dialogContext).textTheme.titleSmall,
+            "Disponible: v${release.version}",
+            style: theme.textTheme.titleSmall,
           ),
           if (release.notes.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
               UpdateService.summary(release),
-              style: Theme.of(dialogContext).textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
+          if (_progress.phase == DownloadPhase.downloading) ...[
+            const SizedBox(height: 16),
+            LinearProgressIndicator(value: _progress.fraction),
+            const SizedBox(height: 8),
+          ],
+          if (_progressLabel.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              _progressLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: _progress.phase == DownloadPhase.failed
+                    ? theme.colorScheme.error
+                    : null,
+              ),
+            ),
+          ],
+          if (!downloadable) ...[
+            const SizedBox(height: 12),
+            Text(
+              "Esta release no tiene un APK adjunto, asi que se abrira la "
+              "pagina de descarga.",
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            UpdateService.dismiss(release.version);
-            Navigator.of(dialogContext).pop();
-          },
-          child: const Text('Ahora no'),
+          onPressed: working
+              ? null
+              : () {
+                  UpdateService.dismiss(release.version);
+                  Navigator.of(context).pop();
+                },
+          child: const Text("Ahora no"),
         ),
         FilledButton(
-          onPressed: () {
-            Navigator.of(dialogContext).pop();
-            UpdateService.openRelease(release);
-          },
-          child: const Text('Actualizar'),
+          onPressed: working ? null : _update,
+          child: working
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(downloadable ? "Actualizar" : "Ver descarga"),
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 /// Aviso discreto (banda) para la pantalla de inicio.

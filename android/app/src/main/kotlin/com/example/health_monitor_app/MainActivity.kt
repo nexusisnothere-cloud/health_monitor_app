@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private val batteryChannelName = "health_monitor_app/battery"
     private val notificationsChannelName = "health_monitor_app/notifications"
+    private val updaterChannelName = "health_monitor_app/updater"
 
     /// Resultado de requestPermissions pendiente del canal de notificaciones
     /// (POST_NOTIFICATIONS es en tiempo de ejecución desde Android 13).
@@ -34,6 +35,35 @@ class MainActivity : FlutterFragmentActivity() {
                     "requestIgnoreBatteryOptimizations" -> {
                         requestIgnoreBatteryOptimizations()
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, updaterChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Carpeta donde se guardan los APKs descargados.
+                    "getApkDir" -> {
+                        val dir = java.io.File(cacheDir, "apks").apply { mkdirs() }
+                        result.success(dir.absolutePath)
+                    }
+                    // Android exige haber concedido antes "instalar apps
+                    // desconocidas" para esta app.
+                    "canInstallPackages" -> result.success(canInstallPackages())
+                    "openInstallSettings" -> {
+                        openInstallSettings()
+                        result.success(true)
+                    }
+                    // Entrega el APK al instalador del sistema.
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrEmpty()) {
+                            result.error("bad_args", "Falta la ruta del APK", null)
+                        } else {
+                            val error = installApk(path)
+                            if (error == null) result.success(true)
+                            else result.error("install_failed", error, null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -133,6 +163,54 @@ class MainActivity : FlutterFragmentActivity() {
             pendingPermissionResult?.success(granted)
             pendingPermissionResult = null
         }
+    }
+
+    private fun canInstallPackages(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return packageManager.canRequestPackageInstalls()
+    }
+
+    /** Abre los ajustes de "instalar apps desconocidas" para esta app. */
+    private fun openInstallSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        runCatching {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        }
+    }
+
+    /**
+     * Lanza el instalador de Android con el APK de [path].
+     * Devuelve null si se pudo abrir, o el motivo del fallo.
+     */
+    private fun installApk(path: String): String? {
+        val file = java.io.File(path)
+        if (!file.exists()) return "El APK descargado no existe"
+        if (!canInstallPackages()) {
+            return "Falta el permiso para instalar apps desconocidas"
+        }
+
+        val uri = runCatching {
+            androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file,
+            )
+        }.getOrElse { return "No se pudo preparar el APK: ${it.message}" }
+
+        val install = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            startActivity(install)
+            null
+        }.getOrElse { "No se pudo abrir el instalador: ${it.message}" }
     }
 
     @Suppress("BatteryLife")

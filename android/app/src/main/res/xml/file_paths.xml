@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- APKs descargados por la actualizacion automatica. Se comparten con
+         el instalador del sistema mediante content:// (Android 7+ prohíbe
+         pasar rutas file:// a otras apps). -->
+    <cache-path name="apks" path="apks/" />
+</paths>
