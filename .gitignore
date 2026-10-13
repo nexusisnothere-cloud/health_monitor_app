@@ -56,3 +56,6 @@ app.*.map.json
 .eucode/
 .cursor/
 .firebase/
+
+# Sesiones del compilador de Kotlin (artefactos de Gradle)
+android/.kotlin/
