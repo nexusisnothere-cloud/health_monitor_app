@@ -1,0 +1,82 @@
+name: Publicar version en Firestore
+
+# Escribe la version vigente en el documento app_updates/latest para que la
+# app android la lea (util cuando el repositorio de GitHub es privado, no hay
+# red, o todavia no existe un repo).
+#
+# Requisitos: un Service Account de Firebase con rol
+# "Firebase Realtime Database / Cloud Firestore Admin" (o Firebase Admin)
+# guardado en el secreto FIRESTORE_SERVICE_ACCOUNT.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta publicada (p. ej. v11)'
+        required: true
+      url:
+        description: 'Enlace de descarga (APK o release). Opcional.'
+        required: false
+      notes:
+        description: 'Novedades que vera la persona en el aviso.'
+        required: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Autenticar en Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Publicar app_updates/latest
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          TAG: ${{ inputs.tag }}
+          DOWNLOAD_URL: ${{ inputs.url }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PROJECT_ID}" ]; then
+            echo "Falta la variable de repositorio FIREBASE_PROJECT_ID"
+            exit 1
+          fi
+
+          # Normaliza la etiqueta al mismo formato que usa la app (semver).
+          VERSION="$(echo "${TAG#v}" | cut -d+ -f1 | cut -d- -f1)"
+          case "${VERSION}" in
+            *.*.*) ;;
+            *.*)   VERSION="${VERSION}.0" ;;
+            *)      VERSION="${VERSION}.0.0" ;;
+          esac
+
+          # Timestamp actual en epoch ms.
+          NOW="$(date +%s)000"
+
+          cat <<JSON > document.json
+          {
+            "version": "${TAG}",
+            "tag_name": "${TAG}",
+            "url": "${DOWNLOAD_URL}",
+            "notes": ${NOTES:-null},
+            "publishedAt": ${NOW}
+          }
+          JSON
+
+          # notes debe ser un string JSON valido (con comillas) o null.
+          if [ -z "${DOWNLOAD_URL}" ]; then
+            sed -i 's/"url": ".*"/"url": null/' document.json
+          fi
+          python3 -c "import json,sys; json.load(open('document.json'))"
+
+          gcloud firestore documents create \
+            "projects/${PROJECT_ID}/databases/(default)/documents/app_updates/latest" \
+            --document=document.json \
+            --update-mask=version,tag_name,url,notes,publishedAt
+
+          echo "Publicado ${TAG} (${VERSION}) en app_updates/latest"
