@@ -33,7 +33,7 @@ double? parseWeightKg(String? raw) {
   final cleaned = raw.trim().replaceAll(',', '.');
   if (cleaned.isEmpty) return null;
   final value = double.tryParse(cleaned);
-    if (value == null || value <= 0 || value > 500) return null;
+  if (value == null || value <= 0 || value > 500) return null;
   return value;
 }
 
