@@ -5,7 +5,6 @@
 
 import 'dart:async';
 
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -123,38 +122,31 @@ class _HealthMonitorAppState extends State<HealthMonitorApp> {
       return const _AppSplash();
     }
 
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        final useSystem = _settings.useSystemColor;
-        return SettingsScope(
-          themeMode: _settings.themeMode,
+    return SettingsScope(
+      themeMode: _settings.themeMode,
+      seedColor: _settings.seedColor,
+      amoled: _settings.amoled,
+      useSystemColor: _settings.useSystemColor,
+      glassMode: _settings.glassMode,
+      onThemeModeChanged: _updateThemeMode,
+      onSeedColorChanged: _updateSeedColor,
+      onAmoledChanged: _updateAmoled,
+      onUseSystemColorChanged: _updateUseSystemColor,
+      onGlassModeChanged: _updateGlassMode,
+      child: MaterialApp(
+        title: 'Vitals',
+        debugShowCheckedModeBanner: false,
+        themeMode: _settings.themeMode,
+        theme: AppTheme.light(
+          seedColor: _settings.seedColor,
+          amoled: false,
+        ),
+        darkTheme: AppTheme.dark(
           seedColor: _settings.seedColor,
           amoled: _settings.amoled,
-          useSystemColor: _settings.useSystemColor,
-          glassMode: _settings.glassMode,
-          onThemeModeChanged: _updateThemeMode,
-          onSeedColorChanged: _updateSeedColor,
-          onAmoledChanged: _updateAmoled,
-          onUseSystemColorChanged: _updateUseSystemColor,
-          onGlassModeChanged: _updateGlassMode,
-          child: MaterialApp(
-            title: 'Vitals',
-            debugShowCheckedModeBanner: false,
-            themeMode: _settings.themeMode,
-            theme: AppTheme.light(
-              seedColor: _settings.seedColor,
-              dynamicScheme: useSystem ? lightDynamic : null,
-              amoled: false,
-            ),
-            darkTheme: AppTheme.dark(
-              seedColor: _settings.seedColor,
-              dynamicScheme: useSystem ? darkDynamic : null,
-              amoled: _settings.amoled,
-            ),
-            home: const AuthGate(),
-          ),
-        );
-      },
+        ),
+        home: const AuthGate(),
+      ),
     );
   }
 }

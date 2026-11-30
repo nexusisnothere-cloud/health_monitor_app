@@ -72,13 +72,9 @@ class FirebaseService {
       throw StateError('Firebase aún no está configurado en este dispositivo.');
     }
 
-    final googleUser = await GoogleSignIn().signIn();
-    if (googleUser == null) return null;
-
-    final googleAuth = await googleUser.authentication;
+    final googleUser = await GoogleSignIn.instance.authenticate();
     final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
+      idToken: googleUser.authentication.idToken,
     );
     return FirebaseAuth.instance.signInWithCredential(credential);
   }

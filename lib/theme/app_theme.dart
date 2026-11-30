@@ -15,25 +15,21 @@ class AppTheme {
   );
   static const BorderRadius radiusSmall = BorderRadius.all(Radius.circular(14));
 
-  /// Tema claro. [dynamicScheme] tiene prioridad cuando el sistema entrega
-  /// colores Material You.
+  /// Tema claro. Usa [seedColor] para generar el esquema de color.
   static ThemeData light({
     required Color seedColor,
-    ColorScheme? dynamicScheme,
     bool amoled = false,
   }) {
-    final scheme = dynamicScheme ?? ColorScheme.fromSeed(seedColor: seedColor);
+    final scheme = ColorScheme.fromSeed(seedColor: seedColor);
     return _base(scheme, amoled: amoled, brightness: Brightness.light);
   }
 
   /// Tema oscuro, con soporte de negro puro (AMOLED).
   static ThemeData dark({
     required Color seedColor,
-    ColorScheme? dynamicScheme,
     bool amoled = false,
   }) {
     final scheme =
-        dynamicScheme ??
         ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark);
     return _base(scheme, amoled: amoled, brightness: Brightness.dark);
   }
