@@ -49,12 +49,11 @@ class AppConfig {
 
   // ── Origen de las versiones publicadas ────────────────────────────────
 
-  /// Propietario del repositorio en GitHub. Déjalo vacío hasta que crees el
-  /// repo; mientras tanto la app usa el documento de Firestore [updatesDocId].
-  static const String githubOwner = '';
+  /// Propietario del repositorio en GitHub.
+  static const String githubOwner = 'NexusGT2022';
 
   /// Nombre del repositorio en GitHub (por ejemplo `health_monitor_app`).
-  static const String githubRepo = '';
+  static const String githubRepo = 'health_monitor_app';
 
   /// ¿Hay un repositorio de GitHub configurado para consultar releases?
   static bool get githubConfigured =>
