@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "pid": 166,
+  "transport": "streamable-http",
+  "url": "http://127.0.0.1:34213/mcp",
+  "sessionToken": "00671c3cb409eff8108cfaf6f61a1ade0fa265e88d170a5cd564d4d2dd1d4535",
+  "workspaceFolders": [
+    "/home/nexusgt/health_monitor_app"
+  ],
+  "createdAt": "2026-11-30T13:26:32.561Z"
+}
