@@ -1,7 +1,7 @@
 name: vitals
 description: "Vitals: monitor de salud con Material 3 Expressive para Android 16 (API 36)."
 publish_to: 'none'
-version: 0.0.10+10
+version: 0.0.11+11
 
 environment:
   sdk: ^3.13.3
@@ -14,6 +14,7 @@ dependencies:
   cloud_firestore: ^7.2.0
   firebase_storage: ^14.1.0
   firebase_data_connect: ^0.4.2
+  firebase_analytics: ^13.1.0
   google_sign_in: ^7.2.0
   permission_handler: ^13.0.2
   home_widget: ^0.10.0
