@@ -1,29 +1,34 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'firebase_service.dart';
+
 /// Servicio de analítica de la app VITALS.
 ///
-/// Registra eventos clave (login, pasos, agua, sueño, recordatorios, etc.)
-/// usando Firebase Analytics cuando está disponible, y guarda una copia
-/// local en SharedPreferences como respaldo para revisar sin conexión.
+/// Envía eventos a:
+/// 1. Firebase Analytics (panel de Google Analytics de Firebase).
+/// 2. Firestore, colección `analytics_events` (uno por documento).
+/// 3. SharedPreferences como respaldo local si Firestore falla o no hay red.
 class AnalyticsService {
   AnalyticsService._();
 
   static final AnalyticsService instance = AnalyticsService._();
 
   static FirebaseAnalytics? _analytics;
+  static FirebaseFirestore? _firestore;
   static SharedPreferences? _prefs;
   static bool _initialized = false;
 
-  /// Lista de eventos guardados localmente (fallback sin red/Firebase).
+  /// Clave para los eventos guardados localmente (respaldo sin red).
   static const String _keyEvents = 'analytics_events_local';
 
-  /// Inicializa Firebase Analytics. Se llama una vez al arrancar la app.
-  /// Nunca lanza: si Firebase no está listo, se queda en modo local.
+  /// Inicializa Firebase Analytics y Firestore. Se llama una vez al arrancar.
+  /// Nunca lanza: si falta algo, se queda en modo local.
   static Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
@@ -43,35 +48,65 @@ class AnalyticsService {
         debugPrint('Analytics: Firebase Analytics no disponible: $error');
         _analytics = null;
       }
+
+      try {
+        _firestore = FirebaseFirestore.instance;
+        debugPrint('Analytics: Firestore inicializado.');
+      } catch (error) {
+        debugPrint('Analytics: Firestore no disponible: $error');
+        _firestore = null;
+      }
     } else {
       debugPrint(
-        'Analytics: Firebase no inicializado. Modo solo local (SharedPreferences).',
+        'Analytics: Firebase no inicializado. Modo solo local.',
       );
     }
   }
 
+  /// UID del usuario logueado (vacío si no hay sesión).
+  static String? get _uid => FirebaseService.currentUser?.uid;
+
   /// Registra un evento genérico con parámetros opcionales.
   ///
   /// [name] es el nombre del evento (ej. 'login', 'steps_saved').
-  /// [parameters] son pares clave-valor adicionales (ej. {'steps': 5000}).
+  /// [parameters] son pares clave-valor adicionales.
   static Future<void> logEvent(
     String name, {
     Map<String, dynamic>? parameters,
   }) async {
-    // Envío a Firebase Analytics si está disponible.
+    final params = Map<String, dynamic>.from(parameters ?? {});
+    params['timestamp'] = DateTime.now().toIso8601String();
+    if (_uid != null) params['user_id'] = _uid!;
+
+    // 1. Firebase Analytics (panel de Google).
     if (_analytics != null) {
       try {
-        await _analytics!.logEvent(
-          name: name,
-          parameters: parameters,
-        );
+        await _analytics!.logEvent(name: name, parameters: params);
       } catch (error) {
-        debugPrint('Analytics: error enviando a Firebase: $error');
+        debugPrint('Analytics: error enviando a Firebase Analytics: $error');
       }
     }
 
-    // Copia local de respaldo.
-    await _saveLocalEvent(name, parameters);
+    // 2. Firestore (colección analytics_events, un documento por evento).
+    if (_firestore != null) {
+      try {
+        await _firestore!
+            .collection('analytics_events')
+            .add({
+              'name': name,
+              'parameters': params,
+              'timestamp': FieldValue.serverTimestamp(),
+              'user_id': _uid,
+            });
+        debugPrint('Analytics: evento guardado en Firestore ($name).');
+      } catch (error) {
+        debugPrint('Analytics: error guardando en Firestore: $error');
+        // Fallback a local si Firestore falla.
+        await _saveLocalEvent(name, params);
+      }
+    } else {
+      await _saveLocalEvent(name, params);
+    }
   }
 
   /// Evento: inicio de sesión exitoso.
@@ -80,7 +115,6 @@ class AnalyticsService {
       'login',
       parameters: {
         if (method != null) 'method': method,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -91,7 +125,6 @@ class AnalyticsService {
       'register',
       parameters: {
         if (method != null) 'method': method,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -109,7 +142,6 @@ class AnalyticsService {
         'progress_percent': dailyGoal > 0
             ? ((steps / dailyGoal) * 100).round()
             : 0,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -124,7 +156,6 @@ class AnalyticsService {
       parameters: {
         'liters': liters,
         'total_today_liters': totalToday,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -139,7 +170,6 @@ class AnalyticsService {
       parameters: {
         'hours_slept': hoursSlept,
         'quality': quality,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -156,7 +186,6 @@ class AnalyticsService {
         'reminder_id': id,
         'enabled': enabled,
         'time': time,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -173,7 +202,6 @@ class AnalyticsService {
         'update_available': updateAvailable,
         'current_version': currentVersion,
         if (latestVersion != null) 'latest_version': latestVersion,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -186,7 +214,6 @@ class AnalyticsService {
       'profile_updated',
       parameters: {
         'fields': fields.join(','),
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -201,7 +228,6 @@ class AnalyticsService {
       parameters: {
         'goal_type': type,
         'value': value,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -214,7 +240,6 @@ class AnalyticsService {
       'screen_view',
       parameters: {
         'screen_name': screenName,
-        'timestamp': DateTime.now().toIso8601String(),
       },
     );
   }
@@ -222,7 +247,7 @@ class AnalyticsService {
   /// Guarda el evento en SharedPreferences como respaldo local.
   static Future<void> _saveLocalEvent(
     String name,
-    Map<String, dynamic>? parameters,
+    Map<String, dynamic> parameters,
   ) async {
     if (_prefs == null) return;
     try {
@@ -237,15 +262,11 @@ class AnalyticsService {
             ),
           );
         } catch (_) {
-          // Si el JSON local está corrupto, empezamos de cero.
+          // JSON corrupto: empezamos de cero.
         }
       }
-      events.add({
-        'name': name,
-        'parameters': parameters,
-        'timestamp': DateTime.now().toIso8601String(),
-      });
-      // Mantener solo los últimos 200 eventos locales.
+      events.add(Map<String, dynamic>.from(parameters)..
+        addAll({'name': name, 'saved_locally': true}));
       if (events.length > 200) {
         events.removeRange(0, events.length - 200);
       }
@@ -255,7 +276,7 @@ class AnalyticsService {
     }
   }
 
-  /// Lee los eventos guardados localmente (útil para depuración sin red).
+  /// Lee los eventos guardados localmente (útil para depurar sin red).
   static Future<List<Map<String, dynamic>>> getLocalEvents() async {
     if (_prefs == null) return [];
     final raw = _prefs!.getString(_keyEvents);
