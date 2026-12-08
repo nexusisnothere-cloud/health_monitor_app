@@ -1,0 +1,107 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/motion.dart';
+import 'expressive_field.dart';
+import 'glass_surface.dart';
+
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    this.decimals = 0,
+    this.suffix = '',
+    this.progress,
+    this.caption,
+    this.glass = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final num value;
+  final Color color;
+  final int decimals;
+  final String suffix;
+
+  final double? progress;
+  final String? caption;
+
+  final bool glass;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final useGlass = glass || glassModeOn(context);
+    return SurfaceCard(
+      padding: const EdgeInsets.all(16),
+      forceGlass: useGlass,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  borderRadius: AppThemeRadius.small,
+                ),
+                child: Icon(icon, size: 20, color: color),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, style: theme.labelLarge)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          AnimatedCount(
+            value,
+            decimals: decimals,
+            suffix: suffix,
+            style: theme.headlineSmall,
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 12),
+            RepaintBoundary(
+              child: _ProgressBar(
+                progress: progress!.clamp(0.0, 1.0),
+                color: color,
+              ),
+            ),
+          ],
+          if (caption != null) ...[
+            const SizedBox(height: 8),
+            Text(caption!, style: theme.bodyMedium),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: progress),
+        duration: Motion.extraLong,
+        curve: Motion.emphasizedDecelerate,
+        builder: (context, animated, _) => LinearProgressIndicator(
+          value: animated,
+          minHeight: 8,
+          backgroundColor: scheme.surfaceContainerHighest,
+          valueColor: AlwaysStoppedAnimation<Color>(color),
+        ),
+      ),
+    );
+  }
+}
