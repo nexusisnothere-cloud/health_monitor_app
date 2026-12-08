@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Paleta de la aplicación. Un color semilla de marca y acentos por perfil:
 /// masculino, femenino y adulto mayor (50+).

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../health_data_service.dart';
 import '../services/google_fit_service.dart';

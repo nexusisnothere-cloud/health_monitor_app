@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tokens de movimiento de Material 3 Expressive (Android 16 / API 36).
 /// Las curvas y duraciones siguen el sistema de movimiento de M3 Expressive:
