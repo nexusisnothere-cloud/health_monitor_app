@@ -1,0 +1,98 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/motion.dart';
+import '../services/health_coach_service.dart';
+import '../services/metrics_service.dart';
+import 'expressive_field.dart';
+import 'glass_surface.dart';
+
+class CoachCard extends StatefulWidget {
+  const CoachCard({super.key});
+
+  @override
+  State<CoachCard> createState() => _CoachCardState();
+}
+
+class _CoachCardState extends State<CoachCard> {
+  late CoachAnswer _answer;
+
+  @override
+  void initState() {
+    super.initState();
+    final metrics = MetricsService.instance;
+    _answer = CoachAnswer(
+      text: HealthCoachService.localTip(
+        today: metrics.today,
+        dailyGoal: metrics.dailyGoal,
+        waterGoalLiters: metrics.profile.waterGoalLiters,
+      ),
+      fromAi: false,
+    );
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    final metrics = MetricsService.instance;
+    final answer = await HealthCoachService.tipOfTheDay(
+      today: metrics.today,
+      dailyGoal: metrics.dailyGoal,
+      waterGoalLiters: metrics.profile.waterGoalLiters,
+    );
+    if (!mounted || answer.fromAi == false) return;
+    setState(() => _answer = answer);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final answer = _answer;
+    return RevealIn(
+      index: 4,
+      child: SurfaceCard(
+        padding: const EdgeInsets.all(16),
+        color: scheme.secondaryContainer,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.psychology_alt_rounded,
+              color: scheme.onSecondaryContainer,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('Coach de salud', style: theme.titleSmall),
+                      if (answer.fromAi) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.tertiaryContainer,
+                            borderRadius: AppThemeRadius.small,
+                          ),
+                          child: Text('IA', style: theme.labelSmall),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(answer.text, style: theme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
